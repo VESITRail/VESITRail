@@ -81,6 +81,16 @@ Whenever modifying, adding, or refactoring features in the codebase:
 - **Admin Guide Synchronization**: Whenever any changes affecting admin-facing features, booklet management, concession review, approval/issuance workflows, anchor calibration, overlay PDF generation, or student management are made, you MUST update `docs/ADMIN_USER_GUIDE.md` to reflect those changes accurately.
 - **Zero Speculation / 100% Codebase Accuracy**: Documentation must never contain speculative placeholders or assumed labels (e.g., "to be confirmed against the live app"). All steps, button labels, modal titles, routes, and status meanings must precisely match the implementation in the codebase.
 
+### Guide Dates, Versions, and Change Logs
+
+- **Scope**. Apply these rules to every content edit to `docs/STUDENT_USER_GUIDE.md` or `docs/ADMIN_USER_GUIDE.md`, including documentation-only corrections. Update each affected guide independently using its own change log and version sequence.
+- **New revision**. By default, use the latest entry in the guide's `Document Change Log` to determine the next version. Increment the minor number in the existing `vMAJOR.MINOR` format, for example `v1.3` to `v1.4`. Append one row per guide for the requested set of edits, even when multiple revisions share the same month. Summarize the actual changes and preserve earlier entries.
+- **Amending a revision**. If the user asks to fold edits into an existing revision, keep that version and update its existing row to summarize the combined changes. Use the most recent row if the user asks to keep the current version. If the user specifically asks to amend an older entry, retain its historical date and keep the header aligned with the latest entry.
+- **Dates and header**. For a new revision or an amendment to the latest revision, use the month and year of the edit, for example `December 2026`, in both the change log row and `Last Updated` header. Set `Document Version` to the latest change log version. If the task only repairs a metadata mismatch, use the established version and date from the latest valid entry without creating a revision or changing its date. Flag any conflict that the existing history cannot resolve without guessing.
+- **Final check**. Verify that versions are unique and in ascending version order, that the final row's version and date match both header fields, and that its summary covers the edits recorded for that revision. If the user specifies a version or asks to amend an existing entry, follow that instruction and check the header and change log together.
+
+For other guides under `docs/`, refresh their `Last Updated` date after content edits using the existing date format and keep version and date fields in sync with any existing change log.
+
 <!-- USER-DOCS-SYNC-END -->
 
 <!-- GIT-ATTRIBUTION-START -->
@@ -91,5 +101,14 @@ Whenever modifying, adding, or refactoring features in the codebase:
 - **Author Identity**: Every commit MUST be authored solely under the developer's own configured git identity (`git config user.name` / `user.email`). Never change or override the author.
 - **Human Co-Authors Are Allowed**: If two or more human developers collaborated on a change, adding `Co-Authored-By: Name <email>` trailers for those humans is fine.
 - **Conventional Commits**: Commit messages must follow the Conventional Commits format (e.g., `feat(scope): ...`, `fix(scope): ...`, `chore(scope): ...`, `docs(scope): ...`, `test(scope): ...`).
+
+### Commit Messages for Production Bug Fix Branches
+
+The `fix/production-bugs-<number>` branches, such as `fix/production-bugs-16` and `fix/production-bugs-17`, bundle production bug fixes without requesting a semantic-release version bump. Check the current branch before committing. For PR and merge work, use the PR's source branch to identify this policy.
+
+- Use `chore(scope): ...` for production behavior fixes. Use `docs`, `test`, `style`, or `refactor` when that type accurately describes the commit. For example, `chore(sidebar): reset dashboard filters when reselecting home` describes the fix and uses a type that the current release analyzer skips.
+- Omit release-triggering types such as `feat`, `fix`, and `perf`, including scoped variants. Keep breaking-change markers (`!` in the header and `BREAKING CHANGE:` or `BREAKING-CHANGE:` in the message) out of these commits. Write rollback commits with a `chore` subject and a plain-language explanation because the analyzer can treat a generated `git revert` message as a patch release.
+- Apply the rule to every commit intended for the branch, including amended and cherry-picked commits. Before merging into `main`, review the full messages of the commits the merge will introduce. For a regular merge or rebase merge, review each retained commit and any generated merge commit message for release triggers. For a squash merge, ensure the final commit subject and body follow this rule, including text generated from the PR title or description. Use a `chore` PR title for a batch of production fixes so it can serve as the squash subject.
+- `.github/workflows/release.yml` runs on pushes to `main`, and `.releaserc.json` uses the default semantic-release commit analyzer. These messages keep the branch's changes from requesting a release. The workflow still evaluates other unreleased commits on `main` and can publish a release if those commits request one.
 
 <!-- GIT-ATTRIBUTION-END -->
