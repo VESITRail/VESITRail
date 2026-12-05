@@ -1,8 +1,8 @@
 # Student User Guide
 
 **Purpose:** A step-by-step handbook for VESIT students to register, apply for railway travel concessions, update travel preferences, and track pass statuses online.  
-**Last Updated:** September 2026  
-**Document Version:** v1.1
+**Last Updated:** December 2026  
+**Document Version:** v1.3
 
 ---
 
@@ -62,7 +62,7 @@ You can read this manual from beginning to end if you are setting up your accoun
 
 VESITRail is an online platform created for students of Vivekanand Education Society's Institute of Technology (VESIT). It lets you register your student profile, upload required address verification documents, apply for suburban railway travel concessions, and follow the progress of your application from any web browser or smartphone without standing in preliminary paperwork lines on campus.
 
-Suburban railway concessions issued through VESITRail cover daily commuting between your registered home station—across **Central, Western, Harbour, and Trans-Harbour** lines—and the college destination station (**Kurla**).
+Suburban railway concessions issued through VESITRail cover daily commuting between your registered home station and the college destination station (**Kurla**).
 
 ### Concession Issuance Lifecycle Overview
 
@@ -157,7 +157,7 @@ Enter your identity, academic enrollment, and travel information into the 5-step
 
 ##### Step 2: Academic Details
 
-7. In Step 2 (**Academic Details**), select your current academic year (`FE`, `SE`, `TE`, or `BE`) from the `Year` dropdown menu.
+7. In Step 2 (**Academic Details**), select your current academic year (`FY`, `SY`, `TY`, or `LY`) from the `Year` dropdown menu.
 8. Select your department (e.g., Computer Engineering, Information Technology, AI & Data Science, EXTC) from the `Branch` dropdown menu.
 9. Select your assigned classroom division (e.g., D7A, D12B) from the `Class` dropdown menu.
 10. Click the `Next` button to proceed to Travel Details. (You can click `Previous` at any point to return to the prior step).
@@ -165,8 +165,8 @@ Enter your identity, academic enrollment, and travel information into the 5-step
 ##### Step 3: Travel Details
 
 11. In Step 3 (**Travel Details**), click the `Home Station` field to open the searchable station combobox.
-12. Type your suburban station name or code into the `Search by name or code` input (stations across Central, Western, Harbour, and Trans-Harbour lines commuting to Kurla are supported).
-13. Click your station name from the filtered results.  
+12. In the `Search by name or code` input, look up your home station by name or code. Use the same search for stations on the Central, Western, Harbour, Trans-Harbour, and Belapur–Seawood–Uran lines.
+13. Click your station name if it appears as a selectable option.  
     _(Note: If you are an existing legacy student whose email was pre-registered in college records, your home station is automatically matched and locked with an informational notice)._
 14. Select your default travel class (`First Class (I)` or `Second Class (II)`) from the `Preferred Concession Class` dropdown menu.
 15. Select your default concession duration (`Monthly (1 month)` or `Quarterly (3 months)`) from the `Preferred Concession Period` dropdown menu.
@@ -462,7 +462,7 @@ You can inspect the full historical record of every concession application you h
 
 Use the unified applications table on the Student Dashboard to view and filter passes.
 
-Click **View Concessions** again in the sidebar to clear the type and status filters, restore the default sorting, and return to page 1 in the same tab.
+Click **VESITRail** at the top of the sidebar to return to the Student Dashboard. If you are already there, click **VESITRail** or **View Concessions** to clear the type and status filters, restore the default sorting, and return to page 1 in the same tab.
 
 > **Note:** Concession records are managed in a single table on your Student Dashboard (`/dashboard/student`). There is no separate "Application History" tab or student concession history sheet.
 
@@ -609,7 +609,7 @@ Applications are typically reviewed by administrative staff within one to two co
 
 #### 4. Which railway lines and stations are covered under VESIT concessions?
 
-Concessions issued through VESITRail cover suburban commuting between your registered home station and the college destination station (**Kurla**). Supported stations span the **Central, Western, Harbour, and Trans-Harbour** suburban railway lines. For the complete list of eligible stations, view the searchable `Home Station` dropdown when filling out the onboarding or change of address form. Non-suburban stations and outstation long-distance travel are not eligible.
+Concessions issued through VESITRail cover suburban commuting between your registered home station and the college destination station (**Kurla**). To check whether a station is available, search for it in the `Home Station` dropdown during onboarding or when filling out the change of address form. This applies to stations on the Central, Western, Harbour, Trans-Harbour, and Belapur–Seawood–Uran lines. Non-suburban stations and outstation long-distance travel are not eligible.
 
 #### 5. Why was my concession application rejected?
 
@@ -690,3 +690,4 @@ If you experience issues that cannot be resolved through this manual, contact th
 | `v1.0`  | September 2026 | Initial release of the comprehensive Student User Guide for the VESITRail platform.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `v1.1`  | September 2026 | Complete codebase accuracy overhaul: corrected login button label to `Continue with Google`; updated onboarding wizard to document 4 structured address fields, `Next` navigation, and desktop/mobile submission controls; updated Concession lifecycle to clarify that voucher slips are assigned in `Issued` status (not `Approved`); removed non-existent "Application History" tab/sheet and documented dashboard table filters (Type, Status, Columns, Sorting, Renewal history modal); added Central, Western, Harbour, and Trans-Harbour suburban line coverage; and updated personal profile correction procedure via support email prior to in-person counter visits. |
 | `v1.2`  | October 2026   | Added the procedure for a concession certificate that is wrongly stamped or rejected at the railway station, with matching FAQ and troubleshooting entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `v1.3`  | December 2026  | Corrected the academic year codes to FY, SY, TY, and LY, listed the Belapur–Seawood–Uran line in the onboarding instructions and FAQ, and documented how the sidebar header opens or resets the Student Dashboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

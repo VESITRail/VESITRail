@@ -62,7 +62,7 @@ const MobileNumberModal = ({ onSuccess }: MobileNumberModalProps) => {
 
 	return (
 		<AlertDialog open={true}>
-			<AlertDialogContent className="sm:max-w-md">
+			<AlertDialogContent className="sm:max-w-md" overlayClassName="backdrop-blur-sm">
 				<AlertDialogHeader>
 					<div className="flex items-center gap-3">
 						<div className="flex items-center justify-center size-10 rounded-full bg-primary shrink-0">
@@ -81,7 +81,7 @@ const MobileNumberModal = ({ onSuccess }: MobileNumberModalProps) => {
 				</AlertDialogHeader>
 
 				<Form {...form}>
-					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 						<FormField
 							name="mobileNumber"
 							control={form.control}

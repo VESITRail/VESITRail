@@ -1,15 +1,12 @@
 import {
-	useSidebar,
 	SidebarMenu,
 	SidebarGroup,
 	SidebarMenuItem,
 	SidebarGroupLabel,
 	SidebarMenuButton
 } from "@/components/ui/sidebar";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { type LucideIcon } from "lucide-react";
-import { shouldResetDashboardPage } from "@/lib/dashboard-navigation";
+import SidebarNavigationLink from "@/components/app-sidebar/sidebar-navigation-link";
 
 const NavMain = ({
 	navMain,
@@ -21,15 +18,6 @@ const NavMain = ({
 	}[];
 	onResetPage: () => void;
 }) => {
-	const pathname = usePathname();
-	const { isMobile, setOpenMobile } = useSidebar();
-
-	const handleNavClick = () => {
-		if (isMobile) {
-			setOpenMobile(false);
-		}
-	};
-
 	return navMain.map((element, index) => {
 		const { label, items } = element;
 
@@ -40,19 +28,10 @@ const NavMain = ({
 					{items.map((item) => (
 						<SidebarMenuItem key={item.name}>
 							<SidebarMenuButton asChild>
-								<Link
-									href={item.url}
-									onClick={handleNavClick}
-									onNavigate={(event) => {
-										if (shouldResetDashboardPage(pathname, item.url, item.resetOnReselect)) {
-											event.preventDefault();
-											onResetPage();
-										}
-									}}
-								>
+								<SidebarNavigationLink href={item.url} onResetPage={onResetPage} resetOnReselect={item.resetOnReselect}>
 									<item.icon />
 									<span>{item.name}</span>
-								</Link>
+								</SidebarNavigationLink>
 							</SidebarMenuButton>
 						</SidebarMenuItem>
 					))}
