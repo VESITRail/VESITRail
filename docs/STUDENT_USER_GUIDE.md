@@ -2,7 +2,7 @@
 
 **Purpose:** A step-by-step handbook for VESIT students to register, apply for railway travel concessions, update travel preferences, and track pass statuses online.  
 **Last Updated:** December 2026  
-**Document Version:** v1.5
+**Document Version:** v1.6
 
 ---
 
@@ -531,6 +531,8 @@ Install VESITRail using Safari on Apple iPhone or iPad.
 5. Confirm the application title and tap **Add** in the top-right corner.
 6. Launch VESITRail directly from your iOS home screen.
 
+When VESITRail shows **Update Available**, choose **Update** to apply the release or **Ignore** to skip that version.
+
 ---
 
 ## Account and Profile Settings
@@ -695,3 +697,4 @@ If you experience issues that cannot be resolved through this manual, contact th
 | `v1.3`  | December 2026  | Corrected the academic year codes to FY, SY, TY, and LY, listed the Belapur–Seawood–Uran line in the onboarding instructions and FAQ, and documented how the sidebar header opens or resets the Student Dashboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `v1.4`  | December 2026  | Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `v1.5`  | December 2026  | Clarified when the Install App button appears and how to install VESITRail from Chrome’s menu.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `v1.6`  | December 2026  | Documented the Update and Ignore actions in the app update prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
