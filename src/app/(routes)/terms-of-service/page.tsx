@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 const TermsOfService = () => {
-	const lastUpdated = "August 26, 2025";
+	const lastUpdated = "December 6, 2026";
 	const siteDomain = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, "") || "vesitrail.ves.ac.in";
 
 	return (
@@ -48,11 +48,20 @@ const TermsOfService = () => {
 								</div>
 								<Heading2 className="pb-0! leading-none!">Introduction</Heading2>
 							</div>
-							<Paragraph className="text-muted-foreground leading-relaxed">
-								Welcome to VESITRail. These Terms of Service (&quot;Terms&quot;) govern your use of our web application
-								designed exclusively for VESIT students to apply for and manage railway concessions. By accessing or
-								using our service at {siteDomain}, you agree to be bound by these Terms.
-							</Paragraph>
+							<div className="space-y-4">
+								<Paragraph className="text-muted-foreground leading-relaxed">
+									These Terms of Service (&quot;Terms&quot;) govern access to and use of VESITRail at {siteDomain},
+									including account registration, sign-in, and the management of railway concession applications. By
+									accessing or using VESITRail, you agree to these Terms.
+								</Paragraph>
+								<Paragraph className="text-muted-foreground leading-relaxed">
+									VESITRail uses cookies to support sign-in and maintain your session. See our{" "}
+									<Link href="/privacy-policy#cookies-and-browser-storage" className="font-medium underline">
+										Privacy Policy
+									</Link>{" "}
+									for details about cookies, browser storage, analytics, and the information we collect.
+								</Paragraph>
+							</div>
 						</div>
 
 						<Separator />

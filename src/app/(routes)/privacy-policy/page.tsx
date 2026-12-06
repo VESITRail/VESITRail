@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 const PrivacyPolicy = () => {
-	const lastUpdated = "August 26, 2025";
+	const lastUpdated = "December 6, 2026";
 	const siteDomain = process.env.NEXT_PUBLIC_SITE_URL?.replace(/^https?:\/\//, "") || "vesitrail.ves.ac.in";
 
 	return (
@@ -225,23 +225,36 @@ const PrivacyPolicy = () => {
 								<div className="size-10 bg-primary/20 rounded-lg flex items-center justify-center shrink-0">
 									<Cookie className="size-5" />
 								</div>
-								<Heading2 className="pb-0! leading-none!">Cookies and Tracking</Heading2>
+								<Heading2 id="cookies-and-browser-storage" className="scroll-mt-24 pb-0! leading-none!">
+									Cookies and Browser Storage
+								</Heading2>
 							</div>
 
 							<div className="space-y-6">
 								<div>
-									<Heading3 className="mb-3">Essential Cookies</Heading3>
+									<Heading3 className="mb-3">Sign-in and Preferences</Heading3>
 									<Paragraph className="text-muted-foreground">
-										We use essential cookies for authentication, session management, and basic functionality. These
-										cannot be disabled without affecting the service.
+										VESITRail uses essential cookies to authenticate your account and keep you signed in. We also use
+										browser storage to remember preferences such as your display theme.
 									</Paragraph>
 								</div>
 
 								<div>
 									<Heading3 className="mb-3">Analytics</Heading3>
 									<Paragraph className="text-muted-foreground">
-										We use PostHog to understand how users interact with our service. This helps us improve the user
-										experience and optimize our features.
+										We use PostHog to understand how visitors use VESITRail and improve the service. PostHog collects
+										page views and usage events and uses cookies and local storage to recognize browsers and sessions.
+										When you use a signed-in dashboard, VESITRail sends your account ID, name, and institutional email
+										address to PostHog so it can associate usage events with your account.
+									</Paragraph>
+								</div>
+
+								<div>
+									<Heading3 className="mb-3">Browser Controls</Heading3>
+									<Paragraph className="text-muted-foreground">
+										You can manage cookies and clear stored site data in your browser settings. Blocking essential
+										cookies can prevent you from signing in or staying signed in. Clearing site data may sign you out
+										and reset preferences stored in your browser.
 									</Paragraph>
 								</div>
 							</div>

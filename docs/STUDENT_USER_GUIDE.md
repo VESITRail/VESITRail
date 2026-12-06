@@ -2,7 +2,7 @@
 
 **Purpose:** A step-by-step handbook for VESIT students to register, apply for railway travel concessions, update travel preferences, and track pass statuses online.  
 **Last Updated:** December 2026  
-**Document Version:** v1.3
+**Document Version:** v1.4
 
 ---
 
@@ -107,6 +107,8 @@ Sign in to create your student account profile or return to your student dashboa
 5. Select your official college email account ending with `@ves.ac.in` from the Google account chooser.
 6. Enter your college email password if prompted by Google.
 7. Confirm standard permission prompts shown by Google.
+
+VESITRail uses cookies to keep you signed in. See the [Privacy Policy](https://rail.vesit.ves.ac.in/privacy-policy#cookies-and-browser-storage) for details about cookies, browser storage, and analytics.
 
 #### What Happens Next
 
@@ -691,3 +693,4 @@ If you experience issues that cannot be resolved through this manual, contact th
 | `v1.1`  | September 2026 | Complete codebase accuracy overhaul: corrected login button label to `Continue with Google`; updated onboarding wizard to document 4 structured address fields, `Next` navigation, and desktop/mobile submission controls; updated Concession lifecycle to clarify that voucher slips are assigned in `Issued` status (not `Approved`); removed non-existent "Application History" tab/sheet and documented dashboard table filters (Type, Status, Columns, Sorting, Renewal history modal); added Central, Western, Harbour, and Trans-Harbour suburban line coverage; and updated personal profile correction procedure via support email prior to in-person counter visits. |
 | `v1.2`  | October 2026   | Added the procedure for a concession certificate that is wrongly stamped or rejected at the railway station, with matching FAQ and troubleshooting entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `v1.3`  | December 2026  | Corrected the academic year codes to FY, SY, TY, and LY, listed the Belapur–Seawood–Uran line in the onboarding instructions and FAQ, and documented how the sidebar header opens or resets the Student Dashboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `v1.4`  | December 2026  | Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |

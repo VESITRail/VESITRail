@@ -1,4 +1,9 @@
 import posthog from "posthog-js";
+import { clearLegacyCookieConsent } from "@/lib/clear-legacy-cookie-consent";
+
+if (typeof window !== "undefined") {
+	clearLegacyCookieConsent();
+}
 
 if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) {
 	posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN, {

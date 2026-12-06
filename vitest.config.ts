@@ -49,6 +49,7 @@ export default defineConfig({
 				"src/lib/academic-semester-table.ts",
 				"src/lib/academic-semester-window.ts",
 				"src/lib/academic-semester-calendar.ts",
+				"src/lib/clear-legacy-cookie-consent.ts",
 				"src/lib/notifications/email-templates.ts",
 				"src/lib/pwa/service-worker-registration.ts",
 				"src/components/app-sidebar/sidebar-navigation-link.tsx"
