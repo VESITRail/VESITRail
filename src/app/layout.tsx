@@ -46,7 +46,7 @@ const RootLayout = ({
 	children: React.ReactNode;
 }>) => {
 	return (
-		<html lang="en" className="scroll-smooth">
+		<html lang="en" className="scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
 			<body className={`antialiased ${inter.variable}`}>
 				<ThemeProvider enableSystem attribute="class" defaultTheme="system" disableTransitionOnChange>
 					<UpdateProvider>

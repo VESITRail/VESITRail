@@ -2,7 +2,7 @@
 
 **Purpose:** A step-by-step handbook for VESIT students to register, apply for railway travel concessions, update travel preferences, and track pass statuses online.  
 **Last Updated:** December 2026  
-**Document Version:** v1.4
+**Document Version:** v1.5
 
 ---
 
@@ -511,8 +511,8 @@ Install VESITRail using Google Chrome on Android.
 
 1. Open Google Chrome on your Android device.
 2. Navigate to the VESITRail website URL.
-3. If visible in the top header, tap the `Install App` button.
-4. Alternatively, tap the three vertical dots (menu) in the top-right corner of Chrome and select `Install app` or `Add to Home screen`.
+3. When Chrome makes an installation prompt available, tap `Install App` in the top header.
+4. If `Install App` is absent from the header, open Chrome’s three-dot menu and look for `Install app` or `Add to Home screen`.
 5. Tap `Install` when prompted.
 6. Launch VESITRail from your home screen or app drawer.
 
@@ -694,3 +694,4 @@ If you experience issues that cannot be resolved through this manual, contact th
 | `v1.2`  | October 2026   | Added the procedure for a concession certificate that is wrongly stamped or rejected at the railway station, with matching FAQ and troubleshooting entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `v1.3`  | December 2026  | Corrected the academic year codes to FY, SY, TY, and LY, listed the Belapur–Seawood–Uran line in the onboarding instructions and FAQ, and documented how the sidebar header opens or resets the Student Dashboard.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `v1.4`  | December 2026  | Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `v1.5`  | December 2026  | Clarified when the Install App button appears and how to install VESITRail from Chrome’s menu.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

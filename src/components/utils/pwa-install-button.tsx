@@ -33,45 +33,30 @@ const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 	const [is_installing, set_is_installing] = useState<boolean>(false);
 	const [deferred_prompt, set_deferred_prompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-	const [is_installable, set_is_installable] = useState<boolean>(() => {
-		if (typeof window !== "undefined") {
-			return !window.matchMedia("(display-mode: standalone)").matches;
-		}
-		return false;
-	});
-
-	const handle_app_installed = (): void => {
-		set_is_installable(false);
-		set_is_installing(false);
-	};
-
 	const handle_install = async (): Promise<void> => {
-		if (deferred_prompt && !is_installing) {
-			try {
-				set_is_installing(true);
-				await deferred_prompt.prompt();
+		if (!deferred_prompt || is_installing) return;
 
-				const choice_result = await deferred_prompt.userChoice;
-
-				if (choice_result.outcome === "accepted") {
-					handle_app_installed();
-				} else {
-					set_is_installing(false);
-				}
-
-				set_deferred_prompt(null);
-			} catch (error) {
-				console.error("Error during app installation:", error);
-				set_is_installing(false);
-			}
+		set_is_installing(true);
+		try {
+			await deferred_prompt.prompt();
+			await deferred_prompt.userChoice;
+		} catch (error) {
+			console.error("Error during app installation:", error);
+		} finally {
+			set_deferred_prompt(null);
+			set_is_installing(false);
 		}
 	};
 
 	useEffect(() => {
 		const handle_before_install_prompt = (event: BeforeInstallPromptEvent): void => {
 			event.preventDefault();
-			set_is_installable(true);
 			set_deferred_prompt(event);
+		};
+
+		const handle_app_installed = (): void => {
+			set_deferred_prompt(null);
+			set_is_installing(false);
 		};
 
 		window.addEventListener("beforeinstallprompt", handle_before_install_prompt);
@@ -83,7 +68,7 @@ const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 		};
 	}, []);
 
-	if (!is_installable) {
+	if (!deferred_prompt) {
 		return null;
 	}
 
