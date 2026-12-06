@@ -2,7 +2,7 @@
 
 **Purpose:** An operational manual for college administrative staff to review student registrations, process railway concession applications, issue concession vouchers, manage booklet inventories, calibrate printing, and analyze administrative throughput.  
 **Last Updated:** December 2026  
-**Document Version:** v1.2
+**Document Version:** v1.4
 
 ---
 
@@ -108,6 +108,8 @@ Sign in to the system and enter the administrative workspace.
      - **GitHub**
      - **Admin Guide** (`https://github.com/VESITRail/VESITRail/blob/main/docs/ADMIN_USER_GUIDE.md`)
      - **Feedback Responses**
+
+VESITRail uses cookies to keep you signed in. See the [Privacy Policy](https://rail.vesit.ves.ac.in/privacy-policy#cookies-and-browser-storage) for details about cookies, browser storage, and analytics.
 
 #### What Happens Next
 
@@ -834,6 +836,8 @@ The Students table automatically sorts records with `Pending` students at the to
 
 ### Need More Help?
 
+When VESITRail shows **Update Available**, choose **Update** to apply the release or **Ignore** to skip that version.
+
 For platform technical assistance or printer driver troubleshooting:
 
 - **Developer Support Email:** `vesitrail-devs@googlegroups.com`
@@ -846,3 +850,5 @@ For platform technical assistance or printer driver troubleshooting:
 | `v1.0`  | September 2026 | Initial comprehensive release of the Administrator User Guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `v1.1`  | September 2026 | Updated to 100% codebase accuracy: corrected login flow to `vesit.railwayconcession@ves.ac.in` with `Continue with Google`, updated navigation to `Concession Requests`, clarified the 2-stage approval vs issuance workflow (manual 2-digit voucher entry upon physical counter visit), documented multi-state rejection with slot release, updated Students table actions (Eye for details, Pencil for right drawer, History for bottom sheet, default Pending sorting), clarified immediate damage marking without notes, and added booklet slot reordering documentation. |
 | `v1.2`  | December 2026  | Documented how the sidebar header opens Concession Requests and resets the table when that page is already open.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `v1.3`  | December 2026  | Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `v1.4`  | December 2026  | Documented the Update and Ignore actions in the app update prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

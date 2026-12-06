@@ -17,7 +17,6 @@ type AppVersionProps = {
 
 const AppVersion = ({ initialVersion }: AppVersionProps) => {
 	const [version, setVersion] = useState<string | null>(initialVersion || null);
-	const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false);
 	const [versionLoading, setVersionLoading] = useState<boolean>(!initialVersion);
 
 	const {
@@ -38,9 +37,7 @@ const AppVersion = ({ initialVersion }: AppVersionProps) => {
 		try {
 			const hasUpdate = await checkForUpdates(true);
 
-			if (hasUpdate) {
-				setShowUpdateModal(true);
-			} else {
+			if (!hasUpdate) {
 				toast.success("Check Complete", {
 					duration: 2000,
 					description: "You're running the latest version."
@@ -51,13 +48,6 @@ const AppVersion = ({ initialVersion }: AppVersionProps) => {
 			toast.error("Update Check Failed", {
 				description: "Unable to check for updates. Please try again."
 			});
-		}
-	};
-
-	const handleUpdateModalClose = (open: boolean) => {
-		setShowUpdateModal(open);
-		if (!open && updateAvailable) {
-			dismissUpdate();
 		}
 	};
 
@@ -144,13 +134,7 @@ const AppVersion = ({ initialVersion }: AppVersionProps) => {
 			</Card>
 
 			{updateInfo && (
-				<UpdateModal
-					open={showUpdateModal}
-					onUpdate={applyUpdate}
-					updateInfo={updateInfo}
-					onIgnore={dismissUpdate}
-					onOpenChange={handleUpdateModalClose}
-				/>
+				<UpdateModal open={updateAvailable} onUpdate={applyUpdate} updateInfo={updateInfo} onIgnore={dismissUpdate} />
 			)}
 		</div>
 	);

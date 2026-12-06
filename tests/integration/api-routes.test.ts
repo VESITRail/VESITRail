@@ -110,14 +110,11 @@ describe("API Routes Integration", () => {
 			expect(await res.json()).toEqual({ error: "No stable release available" });
 		});
 
-		it("returns contributors from stats, excluding bots and sorted by commits", async () => {
+		it("returns repository contributors ranked by contribution count and excludes bots", async () => {
 			stubGitHub({
-				"/stats/contributors": () =>
-					githubResponse([
-						{ total: 4, author: contributor("alice", 0) },
-						{ total: 90, author: contributor("dependabot[bot]", 0, "Bot") },
-						{ total: 12, author: contributor("bob", 0) }
-					])
+				"/stats/contributors": () => githubResponse([{ total: 12, author: contributor("bob", 0) }]),
+				"/contributors?per_page=100": () =>
+					githubResponse([contributor("alice", 2), contributor("dependabot[bot]", 90, "Bot"), contributor("bob", 20)])
 			});
 
 			const res = await githubGET(githubRequest("contributors"));
@@ -125,39 +122,32 @@ describe("API Routes Integration", () => {
 			expect(res.status).toBe(200);
 			const body = await res.json();
 			expect(body.map((c: { username: string; commits: number }) => [c.username, c.commits])).toEqual([
-				["bob", 12],
-				["alice", 4]
+				["bob", 20],
+				["alice", 2]
 			]);
 			expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=3600, stale-while-revalidate=7200");
+			expect(fetchMock).toHaveBeenCalledOnce();
 		});
 
-		it.each([
-			["fails", () => githubResponse({ message: "busy" }, 502)],
-			["is empty", () => githubResponse({})]
-		])("falls back to the contributors endpoint when stats %s", async (_label, statsResponse) => {
-			stubGitHub({
-				"/stats/contributors": statsResponse,
-				"/contributors?per_page=100": () =>
-					githubResponse([contributor("carol", 3), contributor("renovate", 50), contributor("dave", 8)])
-			});
-
-			const res = await githubGET(githubRequest("contributors"));
-
-			expect(res.status).toBe(200);
-			const body = await res.json();
-			expect(body.map((c: { username: string }) => c.username)).toEqual(["dave", "carol"]);
-		});
-
-		it("returns an empty contributor list when both GitHub endpoints fail", async () => {
-			stubGitHub({
-				"/stats/contributors": () => githubResponse({}, 500),
-				"/contributors?per_page=100": () => githubResponse({}, 500)
-			});
+		it("returns an empty contributor list when GitHub reports an empty repository", async () => {
+			stubGitHub({ "/contributors?per_page=100": () => new Response(null, { status: 204 }) });
 
 			const res = await githubGET(githubRequest("contributors"));
 
 			expect(res.status).toBe(200);
 			expect(await res.json()).toEqual([]);
+			expect(fetchMock).toHaveBeenCalledOnce();
+		});
+
+		it("returns an error without cache headers when GitHub fails to load contributors", async () => {
+			stubGitHub({ "/contributors?per_page=100": () => githubResponse({}, 503) });
+
+			const res = await githubGET(githubRequest("contributors"));
+
+			expect(res.status).toBe(500);
+			expect(await res.json()).toEqual({ error: "Failed to fetch data from GitHub" });
+			expect(res.headers.has("Cache-Control")).toBe(false);
+			expect(fetchMock).toHaveBeenCalledOnce();
 		});
 
 		it.each([undefined, "unknown", "student%40example.test"])("returns 400 for type %s", async (type) => {

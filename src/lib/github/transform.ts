@@ -32,11 +32,6 @@ export type GitHubContributor = {
 	contributions: number;
 };
 
-export type GitHubContributorStats = {
-	total: number;
-	author: GitHubContributor;
-};
-
 export type Contributor = {
 	avatar: string;
 	commits: number;
@@ -62,17 +57,6 @@ export const toReleaseData = (data: GitHubReleaseResponse): ReleaseData | null =
 		changelog: data.body || "No changelog available."
 	};
 };
-
-export const mapContributorStats = (stats: GitHubContributorStats[]): Contributor[] =>
-	stats
-		.filter((item) => item.author && !isBot(item.author.login, item.author.type))
-		.map((item) => ({
-			commits: item.total,
-			username: item.author.login,
-			avatar: item.author.avatar_url,
-			profileUrl: item.author.html_url
-		}))
-		.sort((a, b) => b.commits - a.commits);
 
 export const mapContributors = (contributors: GitHubContributor[]): Contributor[] =>
 	contributors

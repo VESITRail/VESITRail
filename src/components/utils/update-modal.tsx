@@ -1,7 +1,5 @@
 "use client";
 
-import { Dialog, DialogTitle, DialogHeader, DialogContent } from "@/components/ui/dialog";
-import { Drawer, DrawerTitle, DrawerHeader, DrawerContent } from "@/components/ui/drawer";
 import { toast } from "sonner";
 import { useState } from "react";
 import { format } from "date-fns";
@@ -10,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { ChevronDown, ChevronUp, Download } from "lucide-react";
 import ChangelogRenderer from "@/components/utils/changelog-renderer";
+import { Dialog, DialogTitle, DialogHeader, DialogContent } from "@/components/ui/dialog";
+import { Drawer, DrawerTitle, DrawerHeader, DrawerContent } from "@/components/ui/drawer";
 
 type UpdateInfo = {
 	version: string;
@@ -23,10 +23,9 @@ type UpdateModalProps = {
 	onIgnore: () => void;
 	updateInfo: UpdateInfo;
 	onUpdate: () => Promise<void>;
-	onOpenChange: (open: boolean) => void;
 };
 
-const UpdateModal = ({ open, onUpdate, onIgnore, updateInfo, onOpenChange }: UpdateModalProps) => {
+const UpdateModal = ({ open, onUpdate, onIgnore, updateInfo }: UpdateModalProps) => {
 	const [updating, setUpdating] = useState(false);
 	const isDesktop = useMediaQuery("(min-width: 768px)");
 	const [changelogExpanded, setChangelogExpanded] = useState(false);
@@ -48,7 +47,6 @@ const UpdateModal = ({ open, onUpdate, onIgnore, updateInfo, onOpenChange }: Upd
 
 	const handleIgnore = () => {
 		onIgnore();
-		onOpenChange(false);
 		toast.info("Update Ignored", {
 			description: "You can check for updates anytime in settings."
 		});
@@ -86,8 +84,13 @@ const UpdateModal = ({ open, onUpdate, onIgnore, updateInfo, onOpenChange }: Upd
 
 	if (isDesktop) {
 		return (
-			<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogContent className="sm:max-w-md">
+			<Dialog open={open}>
+				<DialogContent
+					showCloseButton={false}
+					className="sm:max-w-md"
+					onEscapeKeyDown={(event) => event.preventDefault()}
+					onInteractOutside={(event) => event.preventDefault()}
+				>
 					<DialogHeader>
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-3">
@@ -155,7 +158,7 @@ const UpdateModal = ({ open, onUpdate, onIgnore, updateInfo, onOpenChange }: Upd
 	}
 
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
+		<Drawer open={open} dismissible={false}>
 			<DrawerContent className="max-h-[85vh]">
 				<DrawerHeader className="text-left">
 					<div className="flex items-center justify-between">

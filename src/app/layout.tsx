@@ -4,7 +4,6 @@ import { Inter } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "@/components/ui/sonner";
 import { PWAInitializer } from "@/lib/pwa-initializer";
-import { CookieConsent } from "@/components/layout/cookie-consent";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { UpdateProvider } from "@/components/providers/update-provider";
 
@@ -47,14 +46,13 @@ const RootLayout = ({
 	children: React.ReactNode;
 }>) => {
 	return (
-		<html lang="en" className="scroll-smooth">
+		<html lang="en" className="scroll-smooth" data-scroll-behavior="smooth" suppressHydrationWarning>
 			<body className={`antialiased ${inter.variable}`}>
 				<ThemeProvider enableSystem attribute="class" defaultTheme="system" disableTransitionOnChange>
 					<UpdateProvider>
 						<NextTopLoader color="#9333EA" showSpinner={false} />
 						{children}
 						<Toaster richColors />
-						<CookieConsent />
 						<PWAInitializer />
 					</UpdateProvider>
 				</ThemeProvider>

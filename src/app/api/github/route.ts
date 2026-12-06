@@ -3,10 +3,8 @@ import {
 	mapContributors,
 	type Contributor,
 	type ReleaseData,
-	mapContributorStats,
 	type GitHubContributor,
-	type GitHubReleaseResponse,
-	type GitHubContributorStats
+	type GitHubReleaseResponse
 } from "@/lib/github/transform";
 import { unstable_cache } from "next/cache";
 import { emitServerLog } from "@/lib/posthog-logs";
@@ -27,7 +25,7 @@ type GitHubRepoResponse = {
 	stargazers_count: number;
 };
 
-const fetchGitHub = async <T>(endpoint: string): Promise<T> => {
+const fetchGitHubResponse = async (endpoint: string): Promise<Response> => {
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github.v3+json"
 	};
@@ -44,6 +42,11 @@ const fetchGitHub = async <T>(endpoint: string): Promise<T> => {
 		throw new Error(`GitHub API error: ${response.status}`);
 	}
 
+	return response;
+};
+
+const fetchGitHub = async <T>(endpoint: string): Promise<T> => {
+	const response = await fetchGitHubResponse(endpoint);
 	return response.json();
 };
 
@@ -73,26 +76,11 @@ const getCachedRelease = unstable_cache(
 
 const getCachedContributors = unstable_cache(
 	async (): Promise<Contributor[]> => {
-		try {
-			try {
-				const stats = await fetchGitHub<GitHubContributorStats[] | Record<string, never>>("/stats/contributors");
-
-				if (Array.isArray(stats) && stats.length > 0) {
-					return mapContributorStats(stats);
-				}
-			} catch (statsError) {
-				console.warn("Failed to fetch GitHub contributor stats, falling back to contributors endpoint:", statsError);
-			}
-
-			const data = await fetchGitHub<GitHubContributor[]>("/contributors?per_page=100");
-
-			return mapContributors(data);
-		} catch (error) {
-			console.error("Failed to fetch GitHub contributors:", error);
-			return [];
-		}
+		const response = await fetchGitHubResponse("/contributors?per_page=100");
+		const data: GitHubContributor[] = response.status === 204 ? [] : await response.json();
+		return mapContributors(data);
 	},
-	["github-contributors"],
+	["github-repository-contributors"],
 	{
 		tags: ["github-contributors"],
 		revalidate: CACHE_DURATIONS.contributors

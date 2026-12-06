@@ -54,12 +54,6 @@ export const UpdateProvider = ({ children }: UpdateProviderProps) => {
 		};
 	}, [checkForUpdates]);
 
-	const handleModalClose = (open: boolean) => {
-		if (!open && available) {
-			dismissUpdate();
-		}
-	};
-
 	const contextValue: UpdateContextType = {
 		loading,
 		available,
@@ -71,15 +65,7 @@ export const UpdateProvider = ({ children }: UpdateProviderProps) => {
 		<UpdateContext.Provider value={contextValue}>
 			{children}
 
-			{info && (
-				<UpdateModal
-					open={showModal}
-					updateInfo={info}
-					onUpdate={applyUpdate}
-					onIgnore={dismissUpdate}
-					onOpenChange={handleModalClose}
-				/>
-			)}
+			{info && <UpdateModal open={showModal} updateInfo={info} onUpdate={applyUpdate} onIgnore={dismissUpdate} />}
 		</UpdateContext.Provider>
 	);
 };
