@@ -6,16 +6,12 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import Status from "@/components/ui/status";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Contributor } from "@/lib/github/transform";
 import { Lead, Heading1 } from "@/components/ui/typography";
 import { fetchGitHubContributors } from "@/lib/github-client";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-interface Contributor {
-	avatar: string;
-	commits: number;
-	username: string;
-	profileUrl: string;
-}
+const contributorGridClassName = "mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 const Contributors = () => {
 	const [error, setError] = useState<boolean>(false);
@@ -64,7 +60,7 @@ const Contributors = () => {
 				</div>
 
 				{loading ? (
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+					<div className={contributorGridClassName}>
 						{Array.from({ length: 6 }).map((_, i) => (
 							<Card key={i} className="p-5 bg-card border border-border">
 								<div className="flex items-center gap-4">
@@ -83,11 +79,15 @@ const Contributors = () => {
 						iconBg="bg-yellow-600"
 						iconColor="text-white"
 						containerClassName="p-0"
-						title="Unable to Load Contributors"
-						description="We couldn't fetch contributor data at this time. Please try again later."
+						title={error ? "Unable to Load Contributors" : "No Contributors to Display"}
+						description={
+							error
+								? "We couldn't fetch contributor data at this time. Please try again later."
+								: "Bot accounts are excluded from this list."
+						}
 					/>
 				) : (
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+					<div className={contributorGridClassName}>
 						{contributors.map((contributor) => (
 							<Card
 								key={contributor.username}
@@ -112,7 +112,8 @@ const Contributors = () => {
 										</Link>
 
 										<p className="text-sm text-muted-foreground">
-											{contributor.commits.toLocaleString()} {contributor.commits === 1 ? "commit" : "commits"}
+											{contributor.commits.toLocaleString()}{" "}
+											{contributor.commits === 1 ? "contribution" : "contributions"}
 										</p>
 									</div>
 								</div>

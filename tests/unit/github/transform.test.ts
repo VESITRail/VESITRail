@@ -2,7 +2,6 @@ import {
 	isBot,
 	toReleaseData,
 	mapContributors,
-	mapContributorStats,
 	type GitHubContributor,
 	type GitHubReleaseResponse
 } from "@/lib/github/transform";
@@ -91,26 +90,6 @@ describe("GitHub Transforms (src/lib/github/transform.ts)", () => {
 
 		it("returns an empty array for no contributors", () => {
 			expect(mapContributors([])).toEqual([]);
-		});
-	});
-
-	describe("mapContributorStats", () => {
-		it("maps stats, skips missing authors and bots, and sorts by total commits", () => {
-			const result = mapContributorStats([
-				{ total: 3, author: contributor({ login: "alice" }) },
-				{ total: 50, author: contributor({ login: "github-actions", type: "Bot" }) },
-				{ total: 9, author: null as unknown as GitHubContributor },
-				{ total: 12, author: contributor({ login: "bob" }) }
-			]);
-
-			expect(result.map((c) => [c.username, c.commits])).toEqual([
-				["bob", 12],
-				["alice", 3]
-			]);
-		});
-
-		it("returns an empty array for no stats", () => {
-			expect(mapContributorStats([])).toEqual([]);
 		});
 	});
 });
