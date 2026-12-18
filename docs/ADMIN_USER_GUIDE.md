@@ -2,7 +2,7 @@
 
 **Purpose:** An operational manual for college administrative staff to review student registrations, process railway concession applications, issue concession vouchers, manage booklet inventories, calibrate printing, and analyze administrative throughput.  
 **Last Updated:** December 2026  
-**Document Version:** v1.4
+**Document Version:** v2.1.0
 
 ---
 
@@ -119,6 +119,10 @@ While viewing **Concession Requests**, **Address Change Requests**, **Students**
 
 Click **VESITRail** at the top of the sidebar to open **Concession Requests**. If that page is already open, the header resets the table to its defaults, just as clicking **Concession Requests** again does.
 
+Click a student's linked name in the **Concession Requests**, **Address Change Requests**, or booklet applications table to open **Students** filtered to that specific student's record. The student name in the booklet reorder table, the **Approve Concession Application**, **Application Rejection Details**, **Assign Booklet & Print Pass**, **Reprint Concession Certificate**, and **Update Issue Date** dialogs, and the **Student Information** section of the address change request details open the same filtered view in a new tab.
+
+In the filtered **Manage Students** view, use the existing **Actions** column to open the Student Details dialog (Eye), edit the student (Pencil), or view concession history (History, available for approved students). The **Search students...** box is prefilled with the student's ID. Clear the search box or select **Students** in the sidebar to return to the full list.
+
 ---
 
 ## Reviewing and Approving Student Registrations
@@ -140,7 +144,7 @@ Inspect a student's personal details, academic division, and uploaded Aadhaar ve
 
 1. In the sidebar under **Academics**, click **Students** (`/dashboard/admin/students`).
 2. The **Sr. No.** column shows the row number. The table lists **`Pending`** student registrations first by default, oldest to newest, followed by `Approved` and `Rejected` records.
-3. (Optional) Use the **Filter by Status** dropdown (`All Statuses`, `Pending`, `Approved`, `Rejected`) or type a name, email, mobile number, division, home station, or 6-digit pincode in the search bar. Other parts of the address (such as building or area names) are not searched.
+3. (Optional) Use the **Filter by Status** dropdown (`All Statuses`, `Pending`, `Approved`, `Rejected`) or type a student ID, name, email, mobile number, division, home station, or 6-digit pincode in the search bar. Other parts of the address (such as building or area names) are not searched.
 4. Locate the student you wish to review.
 5. In the **Actions** column of that student's row, click the **Eye** icon button to open the **Student Details** dialog.
 6. In the dialog, review the student's:
@@ -220,9 +224,12 @@ Correct typographical errors or update academic class assignments directly on be
    - **Date of Birth** (via the date picker popover)
    - **Gender** (`Male` or `Female`)
    - **Mobile Number** (10 digits)
+   - **Branch** (select from available branches in the full-width dropdown)
    - **Year** (select from available academic years)
-   - **Branch** (select from available branches)
-   - **Class** (filtered division dropdown based on selected Year and Branch)
+   - **Class / Division** (filtered division dropdown based on selected Year and Branch)
+
+   On wider screens, **Year** and **Class / Division** appear side by side below **Branch**.
+
 6. Click **Save Changes**.
 
 #### What Happens Next
@@ -845,10 +852,9 @@ For platform technical assistance or printer driver troubleshooting:
 
 ### Document Change Log
 
-| Version | Date           | Summary of Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| :------ | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v1.0`  | September 2026 | Initial comprehensive release of the Administrator User Guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `v1.1`  | September 2026 | Updated to 100% codebase accuracy: corrected login flow to `vesit.railwayconcession@ves.ac.in` with `Continue with Google`, updated navigation to `Concession Requests`, clarified the 2-stage approval vs issuance workflow (manual 2-digit voucher entry upon physical counter visit), documented multi-state rejection with slot release, updated Students table actions (Eye for details, Pencil for right drawer, History for bottom sheet, default Pending sorting), clarified immediate damage marking without notes, and added booklet slot reordering documentation. |
-| `v1.2`  | December 2026  | Documented how the sidebar header opens Concession Requests and resets the table when that page is already open.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `v1.3`  | December 2026  | Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `v1.4`  | December 2026  | Documented the Update and Ignore actions in the app update prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Version  | Date           | Summary of Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v2.1.0` | December 2026  | Added student name links that open the Students page with the existing search box prefilled with the student ID, showing the exact student record. Documented new-tab navigation from dialogs and booklet reordering, clearing the search to restore the full list, and the revised Edit Student Details academic layout with Branch above Year and Class / Division.                                                                                                                                                                                                         |
+| `v2.0.1` | December 2026  | Documented how the sidebar header opens Concession Requests and resets the table when that page is already open. Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice and documented the Update and Ignore actions in the app update prompt.                                                                                                                                                                                                                                                                                             |
+| `v2.0.0` | September 2026 | Updated to 100% codebase accuracy: corrected login flow to `vesit.railwayconcession@ves.ac.in` with `Continue with Google`, updated navigation to `Concession Requests`, clarified the 2-stage approval vs issuance workflow (manual 2-digit voucher entry upon physical counter visit), documented multi-state rejection with slot release, updated Students table actions (Eye for details, Pencil for right drawer, History for bottom sheet, default Pending sorting), clarified immediate damage marking without notes, and added booklet slot reordering documentation. |
+| `v1.0.0` | September 2026 | Initial comprehensive release of the Administrator User Guide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
