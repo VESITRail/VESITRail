@@ -68,3 +68,20 @@ describe.each([
 		expect(mobileSidebar.setOpenMobile).toHaveBeenCalledWith(false);
 	});
 });
+
+describe("admin Students sidebar link", () => {
+	it("navigates to the unfiltered Students page from a student link", () => {
+		vi.mocked(usePathname).mockReturnValue("/dashboard/admin/students");
+		vi.stubGlobal("location", { search: "?search=123" });
+
+		const onResetPage = vi.fn();
+		const link = renderHeader(AdminAppSidebar, "Students", onResetPage);
+		const preventDefault = vi.fn();
+
+		expect(link?.href).toBe("/dashboard/admin/students");
+		link?.onNavigate?.({ preventDefault });
+
+		expect(preventDefault).not.toHaveBeenCalled();
+		expect(onResetPage).toHaveBeenCalledOnce();
+	});
+});

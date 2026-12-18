@@ -46,6 +46,7 @@ import { Separator } from "@/components/ui/separator";
 import UpdateIssueDateDialog from "./update-issue-date-dialog";
 import TableEmptyState from "@/components/ui/table-empty-state";
 import { useCallback, useState, useMemo, useEffect } from "react";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { generateOverlayPDF } from "@/actions/generate-overlay-pdf";
 import ApproveApplicationDialog from "./approve-application-dialog";
 import ReprintApplicationDialog from "./reprint-application-dialog";
@@ -150,9 +151,9 @@ const createColumns = (
 
 			return (
 				<div className="space-y-1 text-center">
-					<p title={fullName} className="font-medium text-foreground">
+					<StudentNameLink studentId={student.userId} title={fullName} className="block font-medium text-foreground">
 						{toTitleCase(fullName.length > 25 ? `${fullName.slice(0, 25)}...` : fullName)}
-					</p>
+					</StudentNameLink>
 					<p title={student.mobileNumber || "N/A"} className="text-xs text-muted-foreground">
 						{student.mobileNumber || "N/A"}
 					</p>
@@ -1408,7 +1409,11 @@ const ApplicationsTable = ({
 							<div className="p-4 rounded-lg bg-muted/50 border text-sm space-y-2">
 								<div className="flex justify-between items-center">
 									<span className="text-muted-foreground">Student Name:</span>
-									<span className="font-medium text-foreground">
+									<StudentNameLink
+										newTab
+										className="font-medium text-foreground"
+										studentId={selectedApplication.student.userId}
+									>
 										{toTitleCase(
 											[
 												selectedApplication.student.firstName,
@@ -1418,7 +1423,7 @@ const ApplicationsTable = ({
 												.filter(Boolean)
 												.join(" ")
 										)}
-									</span>
+									</StudentNameLink>
 								</div>
 								<div className="flex justify-between items-center">
 									<span className="text-muted-foreground">Class & Period:</span>
@@ -1625,7 +1630,11 @@ const ApplicationsTable = ({
 										<div className="flex items-center justify-between">
 											<span className="text-sm font-medium text-muted-foreground">Student Name:</span>
 
-											<span className="text-sm font-medium text-foreground">
+											<StudentNameLink
+												newTab
+												studentId={selectedApplication.student.userId}
+												className="text-sm font-medium text-foreground"
+											>
 												{toTitleCase(
 													[
 														selectedApplication.student.firstName,
@@ -1635,7 +1644,7 @@ const ApplicationsTable = ({
 														.filter(Boolean)
 														.join(" ")
 												)}
-											</span>
+											</StudentNameLink>
 										</div>
 
 										<div className="flex items-center justify-between">

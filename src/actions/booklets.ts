@@ -69,7 +69,7 @@ export type BookletApplicationItem = Pick<
 	derivedCertificateNo?: string;
 	station: Pick<Station, "name" | "code">;
 	concessionPeriod: Pick<ConcessionPeriod, "name" | "duration">;
-	student: Pick<Student, "gender" | "address" | "lastName" | "firstName" | "middleName" | "dateOfBirth">;
+	student: Pick<Student, "userId" | "gender" | "address" | "lastName" | "firstName" | "middleName" | "dateOfBirth">;
 	previousApplication?:
 		| (Pick<ConcessionApplication, "id" | "pageOffset"> & {
 				concessionBooklet?: Pick<ConcessionBooklet, "serialStartNumber"> | null;
@@ -501,6 +501,7 @@ export const getBookletApplications = async (
 				applicationType: true,
 				student: {
 					select: {
+						userId: true,
 						gender: true,
 						address: true,
 						lastName: true,

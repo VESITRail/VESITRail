@@ -398,7 +398,12 @@ describe("Booklets Integration", () => {
 				expect(res.data.booklet.id).toBe(testBooklet.id);
 				expect(res.data.totalCount).toBe(4);
 				expect(res.data.data).toMatchObject([
-					{ id: testApp1.id, derivedSerialNumber: 1, derivedCertificateNo: "0960000" },
+					{
+						id: testApp1.id,
+						derivedSerialNumber: 1,
+						derivedCertificateNo: "0960000",
+						student: { userId: studentUser.user.id }
+					},
 					{ isDamaged: true, pageNumber: 2, serialNumber: "0960001" },
 					{ id: testApp2.id, derivedSerialNumber: 3, derivedCertificateNo: "0960002" },
 					{ id: testApp3.id, derivedSerialNumber: 4, derivedCertificateNo: "0960003" }

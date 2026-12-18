@@ -263,6 +263,7 @@ export type AdminApplication = Pick<
 		serialStartNumber: string;
 	} | null;
 	student: {
+		userId: string;
 		firstName: string;
 		lastName: string | null;
 		middleName: string | null;
@@ -414,6 +415,7 @@ export const getAllApplications = async (
 				concessionBookletId: true,
 				student: {
 					select: {
+						userId: true,
 						lastName: true,
 						firstName: true,
 						middleName: true,
@@ -1284,6 +1286,7 @@ export const getConcessionApplicationDetails = async (
 				},
 				student: {
 					select: {
+						userId: true,
 						lastName: true,
 						firstName: true,
 						middleName: true,

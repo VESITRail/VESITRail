@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminApplication } from "@/actions/concession";
 import { AlertCircle, ExternalLink } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { getConcessionClasses, getConcessionPeriods } from "@/actions/utils";
 import { ConcessionBookletStatusType, ConcessionClass, ConcessionPeriod } from "@/generated/zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -377,11 +378,15 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Student</div>
-										<div className="text-sm font-medium truncate">
+										<StudentNameLink
+											newTab
+											studentId={application.student.userId}
+											className="block text-sm font-medium truncate"
+										>
 											{[application.student.firstName, application.student.middleName, application.student.lastName]
 												.filter(Boolean)
 												.join(" ")}
-										</div>
+										</StudentNameLink>
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Current Booklet & Certificate</div>

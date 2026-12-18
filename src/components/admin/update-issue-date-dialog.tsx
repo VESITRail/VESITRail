@@ -8,6 +8,7 @@ import { CalendarIcon, Loader2 } from "lucide-react";
 import { AdminApplication } from "@/actions/concession";
 import { deriveCertificateNumber } from "@/lib/booklet-serial";
 import { CustomCalendar } from "@/components/ui/custom-calendar";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogTitle, DialogFooter, DialogHeader, DialogContent } from "@/components/ui/dialog";
 
@@ -84,11 +85,15 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Student</div>
-										<div className="text-sm font-medium truncate">
+										<StudentNameLink
+											newTab
+											studentId={application.student.userId}
+											className="block text-sm font-medium truncate"
+										>
 											{[application.student.firstName, application.student.middleName, application.student.lastName]
 												.filter(Boolean)
 												.join(" ")}
-										</div>
+										</StudentNameLink>
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Current Voucher</div>
