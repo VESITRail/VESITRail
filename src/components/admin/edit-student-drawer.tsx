@@ -304,18 +304,18 @@ export const EditStudentDrawer = ({ student, onStudentUpdate }: EditStudentDrawe
 								<Skeleton className="h-4 w-40" />
 							</div>
 							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+								<div className="space-y-2 sm:col-span-2">
+									<Skeleton className="h-4 w-16" />
+									<Skeleton className="h-9 w-full" />
+								</div>
 								<div className="space-y-2">
 									<Skeleton className="h-4 w-14" />
 									<Skeleton className="h-9 w-full" />
 								</div>
 								<div className="space-y-2">
-									<Skeleton className="h-4 w-16" />
+									<Skeleton className="h-4 w-28" />
 									<Skeleton className="h-9 w-full" />
 								</div>
-							</div>
-							<div className="space-y-2">
-								<Skeleton className="h-4 w-28" />
-								<Skeleton className="h-9 w-full" />
 							</div>
 						</div>
 					</div>
@@ -507,6 +507,34 @@ export const EditStudentDrawer = ({ student, onStudentUpdate }: EditStudentDrawe
 								</div>
 
 								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+									<div className="space-y-2 sm:col-span-2">
+										<Label className="text-sm font-medium">
+											Branch <span className="text-destructive">*</span>
+										</Label>
+										<Select
+											disabled={isSaving}
+											value={formData.branch}
+											onValueChange={(val) => handleFieldChange("branch", val)}
+										>
+											<SelectTrigger className={cn("w-full", errors.branch && "border-destructive")}>
+												<SelectValue placeholder="Select branch" />
+											</SelectTrigger>
+											<SelectContent>
+												{branches.map((branch) => (
+													<SelectItem key={branch.id} value={branch.id} isUnavailable={!branch.isActive}>
+														{branch.name} ({branch.code})
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+										{errors.branch && (
+											<p className="text-xs text-destructive flex items-center gap-1">
+												<AlertCircle className="size-3" />
+												{errors.branch}
+											</p>
+										)}
+									</div>
+
 									<div className="space-y-2">
 										<Label className="text-sm font-medium">
 											Year <span className="text-destructive">*</span>
@@ -537,81 +565,53 @@ export const EditStudentDrawer = ({ student, onStudentUpdate }: EditStudentDrawe
 
 									<div className="space-y-2">
 										<Label className="text-sm font-medium">
-											Branch <span className="text-destructive">*</span>
+											Class / Division <span className="text-destructive">*</span>
 										</Label>
 										<Select
-											disabled={isSaving}
-											value={formData.branch}
-											onValueChange={(val) => handleFieldChange("branch", val)}
+											value={formData.class}
+											onValueChange={(val) => handleFieldChange("class", val)}
+											disabled={isSaving || !formData.year || !formData.branch || filteredClasses.length === 0}
 										>
-											<SelectTrigger className={cn("w-full", errors.branch && "border-destructive")}>
-												<SelectValue placeholder="Select branch" />
+											<SelectTrigger
+												className={cn(
+													"w-full",
+													(!formData.year || !formData.branch || filteredClasses.length === 0) &&
+														"opacity-60 cursor-not-allowed",
+													errors.class && "border-destructive"
+												)}
+											>
+												<SelectValue
+													placeholder={
+														!formData.year || !formData.branch
+															? "Select year and branch first"
+															: filteredClasses.length === 0
+																? "No classes available"
+																: "Select class"
+													}
+												/>
 											</SelectTrigger>
 											<SelectContent>
-												{branches.map((branch) => (
-													<SelectItem key={branch.id} value={branch.id} isUnavailable={!branch.isActive}>
-														{branch.name} ({branch.code})
+												{filteredClasses.map((classItem) => (
+													<SelectItem key={classItem.id} value={classItem.id} isUnavailable={!classItem.isActive}>
+														{classItem.code}
 													</SelectItem>
 												))}
 											</SelectContent>
 										</Select>
-										{errors.branch && (
+										{errors.class && (
 											<p className="text-xs text-destructive flex items-center gap-1">
 												<AlertCircle className="size-3" />
-												{errors.branch}
+												{errors.class}
 											</p>
 										)}
 									</div>
-								</div>
-
-								<div className="space-y-2">
-									<Label className="text-sm font-medium">
-										Class / Division <span className="text-destructive">*</span>
-									</Label>
-									<Select
-										value={formData.class}
-										onValueChange={(val) => handleFieldChange("class", val)}
-										disabled={isSaving || !formData.year || !formData.branch || filteredClasses.length === 0}
-									>
-										<SelectTrigger
-											className={cn(
-												"w-full",
-												(!formData.year || !formData.branch || filteredClasses.length === 0) &&
-													"opacity-60 cursor-not-allowed",
-												errors.class && "border-destructive"
-											)}
-										>
-											<SelectValue
-												placeholder={
-													!formData.year || !formData.branch
-														? "Select year and branch first"
-														: filteredClasses.length === 0
-															? "No classes available"
-															: "Select class"
-												}
-											/>
-										</SelectTrigger>
-										<SelectContent>
-											{filteredClasses.map((classItem) => (
-												<SelectItem key={classItem.id} value={classItem.id} isUnavailable={!classItem.isActive}>
-													{classItem.code}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									{errors.class && (
-										<p className="text-xs text-destructive flex items-center gap-1">
-											<AlertCircle className="size-3" />
-											{errors.class}
-										</p>
-									)}
 								</div>
 							</div>
 						</div>
 					</ScrollArea>
 				)}
 
-				<DrawerFooter className="border-t p-4 flex flex-row justify-end gap-3 bg-background shrink-0 mt-auto">
+				<DrawerFooter className="border-t p-4 flex flex-row justify-end gap-4 bg-background shrink-0 mt-auto">
 					<DrawerClose asChild>
 						<Button variant="outline" disabled={isSaving}>
 							Cancel
