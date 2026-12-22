@@ -2,7 +2,7 @@
 
 **Purpose:** An operational manual for college administrative staff to review student registrations, process railway concession applications, issue concession vouchers, manage booklet inventories, calibrate printing, and analyze administrative throughput.  
 **Last Updated:** December 2026  
-**Document Version:** v2.1.0
+**Document Version:** v2.4.0
 
 ---
 
@@ -293,8 +293,10 @@ To prevent discrepancies between digital records and physical paper vouchers, VE
 1. **Stage 1 (Approval in `Pending`):** The administrator reviews the student's route, travel class, and period, and approves the request. **No booklet or voucher slip number is assigned at this stage.** An automated notification is sent to the student informing them that their pass is approved and asking them to visit the railway concession counter in person.
 2. **Stage 2 (Issuance at the Counter in `Approved`):** When the student arrives at the counter in person, the administrator clicks **Assign Booklet & Print**, selects the active physical booklet, inspects the physical slip leaf, manually enters the voucher slip number (last 2 digits), and prints the pass. The status updates to **`Issued`**.
 
+When issuing an outstanding application, review its original **Applied Date** and ask the student to explain any long delay. Issuance requires an open semester application window and no other active or unverified pass. The student's account must still be Approved, the application's station must match the student's active verified station, and the final class and period must be active. If any check fails, resolve the relevant issue and retry issuance. If the window closes during the operation or the selected booklet becomes unavailable, issuance fails and the application retains its previous status and semester. The system assigns the application to the semester whose window is open and recalculates its type. The type becomes **New** if the student has no issued pass in that semester, or **Renewal** linked to the latest eligible expired pass in that semester. Conflicting renewal links prevent issuance until the application history is resolved. The original application ID, Short ID, Applied Date, and submission count are preserved.
+
 > [!IMPORTANT]
-> **Rejection in Any State:** Administrators can reject an application in **`Pending`**, **`Approved`**, or **`Issued`** status. If an application in **`Issued`** status is rejected, the system automatically releases the assigned booklet slot back to the booklet inventory so it can be re-allocated.
+> **Rejection:** Administrators can reject an application in **`Pending`**, **`Approved`**, or **`Issued`** status. An issued concession referenced as the previous pass by any renewal application is protected from rejection, including when the renewal is rejected. If an eligible issued application is rejected, its assigned booklet slot is released back to the booklet inventory.
 
 ---
 
@@ -377,7 +379,7 @@ Reject a concession request from **`Pending`**, **`Approved`**, or **`Issued`** 
 
 #### Prerequisites
 
-- An application in `Pending`, `Approved`, or `Issued` status.
+- An application in `Pending`, `Approved`, or `Issued` status. An issued application must have no dependent renewal.
 
 #### Steps
 
@@ -447,7 +449,7 @@ Depending on the printing issue, choose one of the two options available in the 
 5. In the **New Voucher Slip Number** field, enter the 2-digit slip number of the new physical leaf.
 6. Verify the **Serial preview** display.
 7. Click **Reissue & Print Pass**.
-8. The system updates the application to the new booklet slot, marks the old slot as replaced, and prints the new certificate overlay.
+8. The system updates the application to the new booklet slot and prints the new certificate overlay. The original issue date, concession period, semester, application type, and renewal link are preserved. The printed routes use the stations recorded on the issued application and its linked previous pass, even if the student later changes their home station. The **Concession Period** field is read-only. If the original issue date is missing and cannot be verified from the review date, correct the issue date before reprinting.
 9. Return to the booklet manager to mark the spoiled slip as damaged (see [Managing Concession Booklets](#managing-concession-booklets)).
 
 ---
@@ -465,11 +467,11 @@ Correct the official issue date recorded in the system if voucher distribution w
 1. Locate the issued application in the **Concession Requests** table.
 2. In the **Actions** column, click the **Update Issue Date** button (calendar clock `<CalendarClock />` icon).
 3. In the dialog, select the correct date from the calendar picker.
-4. Click **Save Issue Date**.
+4. Click **Update Issue Date**.
 
 #### What Happens Next
 
-The system updates the recorded issue date, recalibrating the pass validity start date in the database.
+The system updates the recorded issue date and recalculates pass validity. The calendar picker uses the college date in India Standard Time, and invalid calendar dates are rejected. The selected date must be on or after the original Applied Date, no later than the current date and time, and within the assigned semester’s application window (including the seven-day advance opening in IST). A correction that would overlap another issued pass or invalidate a previous or subsequent renewal relationship is refused. When an outstanding renewal was submitted before its linked predecessor was issued, a correction may shorten or preserve the predecessor’s existing validity, provided the other date checks pass.
 
 ---
 
@@ -655,7 +657,7 @@ On mobile, **Add Semester** spans the width of the page content below the headin
 2. To correct a semester, click the edit icon in its **Actions** column. The existing **Academic Year Start** is prefilled. If you change the year, check that both dates fall within the new range before clicking **Save Changes**. The table stays visible and applies the current filters and page order to the saved dates and term.
 3. To remove a semester, click the red trash button in its **Actions** column and confirm with **Delete Semester**. If the semester has linked concession applications, the dialog shows how many are linked and disables **Delete Semester**. If you delete the last result on the final page and other results remain, the table returns to the previous page.
 
-Each Odd or Even term can be entered once per academic year. The end date may be the same as the start date or later. Student applications and corrections open seven calendar days before the official start and close after the official end date in India Standard Time. Enter official dates before that opening date so students can see when applications reopen. Applications submitted in the early week count toward the upcoming semester. Student submissions close between semesters, and staff can still review or issue an existing application against its original semester. A calendar update or issue-date correction affects submissions checked after that change is saved. Previously accepted applications keep their assigned semester.
+Each Odd or Even term can be entered once per academic year. The end date may be the same as the start date or later. Student applications and corrections open seven calendar days before the official start and close after the official end date in India Standard Time. Enter official dates before that opening date so students can see when applications reopen. Applications submitted in the early week count toward the upcoming semester. Student submissions and first issuance close between application windows. Pending and Approved applications remain actionable across semester breaks, retaining their original semester during review, approval, or rejection. Successful issuance assigns the application to the open semester, including its seven-day advance window, and updates the semester application counts. Issued and Rejected applications retain their statuses when a semester ends. Reprinting, booklet reassignment for an issued application, and issue-date corrections preserve its assigned semester and application type. A semester date edit is refused if an existing issued concession would fall outside the resulting application window or its issue date cannot be verified.
 
 ---
 
@@ -795,7 +797,7 @@ VESITRail deliberately separates approval from issuance. Approval (Stage 1) veri
 
 #### 2. Can I reject an application after it has already been issued?
 
-Yes. Administrators can reject an application in `Pending`, `Approved`, or `Issued` status. If an `Issued` pass is rejected, the system automatically frees the assigned booklet slot back to the active booklet.
+Administrators can reject a `Pending`, `Approved`, or `Issued` application. An issued pass referenced by any renewal application is protected from rejection. If an eligible issued pass is rejected, the system frees its assigned booklet slot.
 
 #### 3. What should I do if a paper voucher leaf is damaged or torn?
 
@@ -854,6 +856,9 @@ For platform technical assistance or printer driver troubleshooting:
 
 | Version  | Date           | Summary of Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | :------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v2.4.0` | December 2026  | Clarified historical station printing, IST issue-date selection, invalid date validation, and valid non-extending issue-date corrections for predecessors of carried-forward renewals.                                                                                                                                                                                                                                                                                                                                                                                        |
+| `v2.3.0` | December 2026  | Documented issuance-time student and reference-data checks, semester deadline and booklet availability safeguards, original validity preservation on reprint, issue-date and semester edit validation, and protection of issued renewal predecessors.                                                                                                                                                                                                                                                                                                                         |
+| `v2.2.0` | December 2026  | Documented outstanding applications across semester breaks, the open-window issuance requirement, recalculation of semester and renewal links at issuance, and preservation of original application history.                                                                                                                                                                                                                                                                                                                                                                  |
 | `v2.1.0` | December 2026  | Added student name links that open the Students page with the existing search box prefilled with the student ID, showing the exact student record. Documented new-tab navigation from dialogs and booklet reordering, clearing the search to restore the full list, and the revised Edit Student Details academic layout with Branch above Year and Class / Division.                                                                                                                                                                                                         |
 | `v2.0.1` | December 2026  | Documented how the sidebar header opens Concession Requests and resets the table when that page is already open. Updated sign-in guidance to link to the Privacy Policy after removal of the cookie notice and documented the Update and Ignore actions in the app update prompt.                                                                                                                                                                                                                                                                                             |
 | `v2.0.0` | September 2026 | Updated to 100% codebase accuracy: corrected login flow to `vesit.railwayconcession@ves.ac.in` with `Continue with Google`, updated navigation to `Concession Requests`, clarified the 2-stage approval vs issuance workflow (manual 2-digit voucher entry upon physical counter visit), documented multi-state rejection with slot release, updated Students table actions (Eye for details, Pencil for right drawer, History for bottom sheet, default Pending sorting), clarified immediate damage marking without notes, and added booklet slot reordering documentation. |
