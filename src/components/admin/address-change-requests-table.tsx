@@ -42,6 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AddressChangeStatusType } from "@/generated/zod";
 import TableEmptyState from "@/components/ui/table-empty-state";
 import { useCallback, useState, useMemo, useEffect } from "react";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { Table, TableRow, TableBody, TableCell, TableHead, TableHeader } from "@/components/ui/table";
 import { Select, SelectItem, SelectValue, SelectContent, SelectTrigger } from "@/components/ui/select";
 import { ColumnDef, flexRender, useReactTable, VisibilityState, getCoreRowModel } from "@tanstack/react-table";
@@ -529,7 +530,11 @@ const AddressChangeRequestDetailsDialog = ({
 										<div className="flex items-center gap-3">
 											<User className="size-4 text-muted-foreground" />
 											<div>
-												<p className="text-sm font-medium">
+												<StudentNameLink
+													newTab
+													className="block text-sm font-medium"
+													studentId={requestDetails.student.userId}
+												>
 													{toTitleCase(
 														[
 															requestDetails.student.firstName,
@@ -539,7 +544,7 @@ const AddressChangeRequestDetailsDialog = ({
 															.filter(Boolean)
 															.join(" ")
 													)}
-												</p>
+												</StudentNameLink>
 												<p className="text-xs text-muted-foreground">{requestDetails.student.user.email}</p>
 											</div>
 										</div>
@@ -1034,9 +1039,13 @@ const AddressChangeRequestsTable = ({
 
 					return (
 						<div className="space-y-1 text-center">
-							<p title={fullName} className="font-medium text-foreground">
+							<StudentNameLink
+								title={fullName}
+								studentId={request.student.userId}
+								className="block font-medium text-foreground"
+							>
 								{toTitleCase(fullName.length > 25 ? `${fullName.slice(0, 25)}...` : fullName)}
-							</p>
+							</StudentNameLink>
 							<p title={request.student.mobileNumber || "N/A"} className="text-xs text-muted-foreground">
 								{request.student.mobileNumber || "N/A"}
 							</p>

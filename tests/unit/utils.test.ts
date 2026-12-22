@@ -273,6 +273,30 @@ describe("Utility Functions (src/lib/utils.ts)", () => {
 			expect(validity.daysRemaining).toBe(0);
 		});
 
+		it("uses the supplied reference instant for validity", () => {
+			vi.useFakeTimers();
+			vi.setSystemTime(new Date("2027-01-01"));
+			expect(
+				calculateConcessionValidity(issuedAfterIstMidnight, 3, new Date("2026-10-24T18:29:59.999Z"))
+			).toMatchObject({
+				isValid: true,
+				daysRemaining: 0
+			});
+		});
+
+		it("preserves the final IST millisecond when the server timezone skips its local expiry hour", () => {
+			process.env.TZ = "America/Nuuk";
+			const issued = new Date("2026-12-28T00:00:00Z");
+			const expiry = new Date("2027-03-27T18:29:59.999Z");
+
+			expect(calculateConcessionValidity(issued, 3, expiry)).toEqual({
+				isValid: true,
+				expiryDate: expiry,
+				daysRemaining: 0
+			});
+			expect(calculateConcessionValidity(issued, 3, new Date(expiry.getTime() + 1)).isValid).toBe(false);
+		});
+
 		it.each(["UTC", "Asia/Kolkata", "America/Los_Angeles"])(
 			"expires at the end of the last IST day regardless of runtime timezone (%s)",
 			(tz) => {
@@ -290,6 +314,12 @@ describe("Utility Functions (src/lib/utils.ts)", () => {
 
 				vi.setSystemTime(new Date("2026-10-24T18:00:00Z"));
 				expect(calculateConcessionValidity(issuedAfterIstMidnight, 3).isValid).toBe(true);
+
+				vi.setSystemTime(new Date("2026-10-24T18:29:59.999Z"));
+				expect(calculateConcessionValidity(issuedAfterIstMidnight, 3)).toMatchObject({
+					isValid: true,
+					daysRemaining: 0
+				});
 
 				vi.setSystemTime(new Date("2026-10-24T18:30:00Z"));
 				const validity = calculateConcessionValidity(issuedAfterIstMidnight, 3);
@@ -324,6 +354,15 @@ describe("Utility Functions (src/lib/utils.ts)", () => {
 			expect(formatIstDate(beforeIstMidnight)).toBe("31/12/2026");
 			expect(formatIstDate(new Date("2026-12-31T18:30:00Z"))).toBe("01/01/2027");
 			expect(formatIstYearShort(new Date("2026-12-31T18:30:00Z"))).toBe("27");
+		});
+
+		it("formats the college date when the corresponding local wall-clock hour is skipped", () => {
+			process.env.TZ = "America/Nuuk";
+			const lastValidInstant = new Date("2027-03-27T18:29:59.999Z");
+
+			expect(formatIstDate(lastValidInstant)).toBe("27/03/2027");
+			expect(formatIstDayMonth(lastValidInstant)).toBe("27/03/");
+			expect(formatIstYearShort(lastValidInstant)).toBe("27");
 		});
 
 		it("accepts date strings", () => {

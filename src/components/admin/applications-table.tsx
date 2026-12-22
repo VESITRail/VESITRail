@@ -46,6 +46,7 @@ import { Separator } from "@/components/ui/separator";
 import UpdateIssueDateDialog from "./update-issue-date-dialog";
 import TableEmptyState from "@/components/ui/table-empty-state";
 import { useCallback, useState, useMemo, useEffect } from "react";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { generateOverlayPDF } from "@/actions/generate-overlay-pdf";
 import ApproveApplicationDialog from "./approve-application-dialog";
 import ReprintApplicationDialog from "./reprint-application-dialog";
@@ -150,9 +151,9 @@ const createColumns = (
 
 			return (
 				<div className="space-y-1 text-center">
-					<p title={fullName} className="font-medium text-foreground">
+					<StudentNameLink studentId={student.userId} title={fullName} className="block font-medium text-foreground">
 						{toTitleCase(fullName.length > 25 ? `${fullName.slice(0, 25)}...` : fullName)}
-					</p>
+					</StudentNameLink>
 					<p title={student.mobileNumber || "N/A"} className="text-xs text-muted-foreground">
 						{student.mobileNumber || "N/A"}
 					</p>
@@ -643,12 +644,13 @@ const ApplicationsTable = ({
 
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: new Date(),
-					concessionBookletId: bookletId,
 					concessionClass: updatedClass,
+					issuedAt: result.data.issuedAt,
+					concessionBookletId: bookletId,
 					concessionPeriod: updatedPeriod,
 					pageOffset: result.data.pageOffset,
 					status: "Issued" as ApplicationStatus,
+					applicationType: result.data.applicationType,
 					reviewedAt: targetApplication?.reviewedAt || new Date()
 				};
 
@@ -674,8 +676,8 @@ const ApplicationsTable = ({
 
 		toast.promise(approvePromise, {
 			loading: "Assigning booklet page...",
-			error: "Failed to assign booklet page",
-			success: "Booklet Page Assigned & Sent to Printer"
+			success: "Booklet Page Assigned & Sent to Printer",
+			error: (error) => (error instanceof Error ? error.message : "Failed to assign booklet page")
 		});
 	};
 
@@ -703,8 +705,8 @@ const ApplicationsTable = ({
 
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: new Date(),
 					concessionClass: updatedClass,
+					issuedAt: result.data.issuedAt,
 					concessionBookletId: bookletId,
 					concessionPeriod: updatedPeriod,
 					pageOffset: result.data.pageOffset,
@@ -734,8 +736,8 @@ const ApplicationsTable = ({
 
 		toast.promise(reprintPromise, {
 			loading: "Reprinting concession pass...",
-			error: "Failed to reprint concession pass",
-			success: "Concession Pass Reprinted & Sent to Printer"
+			success: "Concession Pass Reprinted & Sent to Printer",
+			error: (error) => (error instanceof Error ? error.message : "Failed to reprint concession pass")
 		});
 	};
 
@@ -792,8 +794,8 @@ const ApplicationsTable = ({
 
 		toast.promise(rejectPromise, {
 			loading: "Rejecting application...",
-			error: "Failed to reject application",
 			success: "Application Rejected Successfully",
+			error: (error) => (error instanceof Error ? error.message : "Failed to reject application"),
 			finally: () => {
 				setIsRejecting(false);
 			}
@@ -829,7 +831,7 @@ const ApplicationsTable = ({
 				const fallbackApp = targetApplication || localApplications.find((app) => app.id === applicationId)!;
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: newDate
+					issuedAt: result.data.issuedAt
 				};
 
 				posthog.capture("concession_issue_date_updated", {
@@ -852,8 +854,8 @@ const ApplicationsTable = ({
 
 		toast.promise(updateDatePromise, {
 			loading: "Updating issue date...",
-			error: "Failed to update issue date",
-			success: "Issue Date Updated Successfully"
+			success: "Issue Date Updated Successfully",
+			error: (error) => (error instanceof Error ? error.message : "Failed to update issue date")
 		});
 	};
 
@@ -1408,7 +1410,11 @@ const ApplicationsTable = ({
 							<div className="p-4 rounded-lg bg-muted/50 border text-sm space-y-2">
 								<div className="flex justify-between items-center">
 									<span className="text-muted-foreground">Student Name:</span>
-									<span className="font-medium text-foreground">
+									<StudentNameLink
+										newTab
+										className="font-medium text-foreground"
+										studentId={selectedApplication.student.userId}
+									>
 										{toTitleCase(
 											[
 												selectedApplication.student.firstName,
@@ -1418,7 +1424,7 @@ const ApplicationsTable = ({
 												.filter(Boolean)
 												.join(" ")
 										)}
-									</span>
+									</StudentNameLink>
 								</div>
 								<div className="flex justify-between items-center">
 									<span className="text-muted-foreground">Class & Period:</span>
@@ -1625,7 +1631,11 @@ const ApplicationsTable = ({
 										<div className="flex items-center justify-between">
 											<span className="text-sm font-medium text-muted-foreground">Student Name:</span>
 
-											<span className="text-sm font-medium text-foreground">
+											<StudentNameLink
+												newTab
+												studentId={selectedApplication.student.userId}
+												className="text-sm font-medium text-foreground"
+											>
 												{toTitleCase(
 													[
 														selectedApplication.student.firstName,
@@ -1635,7 +1645,7 @@ const ApplicationsTable = ({
 														.filter(Boolean)
 														.join(" ")
 												)}
-											</span>
+											</StudentNameLink>
 										</div>
 
 										<div className="flex items-center justify-between">

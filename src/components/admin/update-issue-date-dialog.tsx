@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	formatCollegeDateLong,
+	collegeCalendarSelection,
+	collegeIssueDateFromCalendarSelection
+} from "@/lib/academic-semester-window";
 import { format } from "date-fns";
 import { useState, useMemo } from "react";
 import { Label } from "@/components/ui/label";
@@ -8,6 +13,7 @@ import { CalendarIcon, Loader2 } from "lucide-react";
 import { AdminApplication } from "@/actions/concession";
 import { deriveCertificateNumber } from "@/lib/booklet-serial";
 import { CustomCalendar } from "@/components/ui/custom-calendar";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogTitle, DialogFooter, DialogHeader, DialogContent } from "@/components/ui/dialog";
 
@@ -26,7 +32,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 }) => {
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [isDatePickerOpen, setIsDatePickerOpen] = useState<boolean>(false);
-	const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+	const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => collegeCalendarSelection(new Date()));
 
 	const currentVoucherInfo = useMemo(() => {
 		if (!application) return null;
@@ -47,7 +53,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 
 	const handleClose = () => {
 		setIsDatePickerOpen(false);
-		setSelectedDate(new Date());
+		setSelectedDate(collegeCalendarSelection(new Date()));
 		onClose();
 	};
 
@@ -56,7 +62,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 
 		setIsSubmitting(true);
 		try {
-			await onUpdateDate(application.id, selectedDate);
+			await onUpdateDate(application.id, collegeIssueDateFromCalendarSelection(selectedDate));
 			handleClose();
 		} catch (error) {
 			console.error("Error updating issue date:", error);
@@ -84,11 +90,15 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Student</div>
-										<div className="text-sm font-medium truncate">
+										<StudentNameLink
+											newTab
+											studentId={application.student.userId}
+											className="block text-sm font-medium truncate"
+										>
 											{[application.student.firstName, application.student.middleName, application.student.lastName]
 												.filter(Boolean)
 												.join(" ")}
-										</div>
+										</StudentNameLink>
 									</div>
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Current Voucher</div>
@@ -99,7 +109,9 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Current Issue Date</div>
 										<div className="text-sm font-medium">
-											{application.issuedAt ? format(new Date(application.issuedAt), "MMMM d, yyyy") : "N/A"}
+											{(application.issuedAt ?? application.reviewedAt)
+												? formatCollegeDateLong(new Date((application.issuedAt ?? application.reviewedAt)!))
+												: "N/A"}
 										</div>
 									</div>
 								</div>

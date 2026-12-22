@@ -161,8 +161,14 @@ export const getStudents = async (
 			whereClause.status = statusFilter;
 		}
 
-		if (searchQuery && searchQuery.trim()) {
-			const searchTerm = searchQuery.trim();
+		const searchTerm = searchQuery?.trim();
+		const exactStudent = searchTerm
+			? await prisma.student.findUnique({ where: { userId: searchTerm }, select: { userId: true } })
+			: null;
+
+		if (exactStudent) {
+			whereClause.userId = exactStudent.userId;
+		} else if (searchTerm) {
 			const words = searchTerm.split(/\s+/).filter(Boolean);
 			const cleanDigits = searchTerm.replace(/\D/g, "");
 			const normalizedDigits =

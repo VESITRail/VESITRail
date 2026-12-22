@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConcessionBooklet } from "@/generated/zod";
 import TableEmptyState from "@/components/ui/table-empty-state";
+import StudentNameLink from "@/components/admin/student-name-link";
 import { FileText, AlertCircle, ArrowRightLeft, Plus, X } from "lucide-react";
 import { toTitleCase, formatDateOfBirth, formatSlipNumber } from "@/lib/utils";
 import { getBookletSerialNo, deriveCertificateNumber } from "@/lib/booklet-serial";
@@ -141,9 +142,13 @@ const BookletApplicationsTable = ({
 
 					return (
 						<div className="text-center">
-							<span title={fullName} className="font-semibold text-foreground block truncate">
+							<StudentNameLink
+								title={fullName}
+								studentId={item.student.userId}
+								className="font-semibold text-foreground block truncate"
+							>
 								{toTitleCase(fullName.length > 20 ? `${fullName.slice(0, 20)}...` : fullName)}
-							</span>
+							</StudentNameLink>
 						</div>
 					);
 				}
@@ -368,9 +373,14 @@ const BookletApplicationsTable = ({
 											.filter(Boolean)
 											.join(" ");
 										return (
-											<span className="font-semibold text-foreground block truncate max-w-45 mx-auto" title={fullName}>
+											<StudentNameLink
+												newTab
+												title={fullName}
+												studentId={app.student.userId}
+												className="font-semibold text-foreground block truncate max-w-45 mx-auto"
+											>
 												{toTitleCase(fullName)}
-											</span>
+											</StudentNameLink>
 										);
 									})()
 								) : isDamaged ? (

@@ -26,7 +26,7 @@ import { updateAcademicSemester } from "@/actions/academic-semester";
 import { getCollegeCalendarDate } from "@/lib/academic-semester-window";
 import { submitAddressChangeApplication } from "@/actions/change-address";
 import { reviewAddressChangeRequest } from "@/actions/address-change-requests";
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 
 describe("Concurrency Integration", () => {
 	const { prisma, pool } = getTestPrisma();
@@ -260,17 +260,23 @@ describe("Concurrency Integration", () => {
 
 	it("uses the updated calendar when the admin calendar change enters the lock queue first", async () => {
 		const { user } = await createTestStudent(prisma, { status: "Approved" });
-		const [adminHeaders, studentHeaders] = await Promise.all([loginHeaders(adminUser.user.id), loginHeaders(user.id)]);
-		const semester = await prisma.academicSemester.findUniqueOrThrow({ where: { id: semesterId } });
-		const closedDate = getCollegeCalendarDate(new Date());
-		closedDate.setUTCDate(closedDate.getUTCDate() - 2);
+		const semester = await createTestSemester(prisma, { term: "Even", startOffset: -240, endOffset: -150 });
+		vi.useFakeTimers({ toFake: ["Date"] });
 
 		try {
+			vi.setSystemTime(new Date(semester.endDate.getTime() - 86400000));
+			const [adminHeaders, studentHeaders] = await Promise.all([
+				loginHeaders(adminUser.user.id),
+				loginHeaders(user.id)
+			]);
+
+			const closedDate = getCollegeCalendarDate(new Date());
+			closedDate.setUTCDate(closedDate.getUTCDate() - 2);
 			const [edit, submission] = await runQueuedChanges(
 				(client) => client.query('LOCK TABLE "AcademicSemester" IN SHARE ROW EXCLUSIVE MODE'),
 				() => {
 					setTestHeaders(adminHeaders);
-					return updateAcademicSemester(semesterId, {
+					return updateAcademicSemester(semester.id, {
 						term: semester.term,
 						academicYearStart: semester.academicYearStart,
 						endDate: closedDate.toISOString().slice(0, 10),
@@ -279,14 +285,16 @@ describe("Concurrency Integration", () => {
 				},
 				() => {
 					setTestHeaders(studentHeaders);
-					return submitConcessionApplication(newConcession());
+					return submitConcessionApplication({ ...newConcession(), expectedSemesterId: semester.id });
 				}
 			);
 			expect(edit).toMatchObject({ isSuccess: true, data: { endDate: closedDate } });
 			expect(submission).toMatchObject({ isSuccess: false, error: { field: "semesterId" } });
 			expect(await prisma.concessionApplication.count({ where: { studentId: user.id } })).toBe(0);
 		} finally {
-			await prisma.academicSemester.update({ where: { id: semesterId }, data: { endDate: semester.endDate } });
+			vi.useRealTimers();
+			await prisma.concessionApplication.deleteMany({ where: { studentId: user.id, semesterId: semester.id } });
+			await prisma.academicSemester.delete({ where: { id: semester.id } });
 		}
 	});
 
@@ -329,14 +337,14 @@ describe("Concurrency Integration", () => {
 							([submitted, edited]) => [edited, submitted] as const
 						);
 
-			expect(edit).toMatchObject({ isSuccess: true, data: { issuedAt: updatedIssueDate } });
-
 			if (first === "admin") {
+				expect(edit).toMatchObject({ isSuccess: true, data: { issuedAt: updatedIssueDate } });
 				expect(submission).toMatchObject({
 					isSuccess: false,
 					error: { field: "status", message: expect.stringContaining("still active") }
 				});
 			} else {
+				expect(edit).toMatchObject({ isSuccess: false, error: { field: "issueDate" } });
 				expect(submission).toMatchObject({
 					isSuccess: true,
 					data: { status: "Pending", applicationType: "Renewal", previousApplication: { id: issued.id } }

@@ -9,12 +9,14 @@ import {
 import { toast } from "sonner";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
+import { useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { useEffect, useState, useCallback } from "react";
 import { StudentApprovalStatusType } from "@/generated/zod";
 import { Small, Heading3 } from "@/components/ui/typography";
 import StudentsTable from "@/components/admin/students-table";
+import { Suspense, useEffect, useRef, useState, useCallback } from "react";
+import { getStudentsPageHref, getStudentsSearchQuery } from "@/lib/dashboard-navigation";
 
 type FilterParams = {
 	status?: StudentApprovalStatusType | "all";
@@ -23,9 +25,10 @@ type FilterParams = {
 const Students = () => {
 	const { data, isPending } = authClient.useSession();
 
+	const requestIdRef = useRef(0);
 	const [isError, setIsError] = useState<boolean>(false);
 	const [isLoading, setIsLoading] = useState<boolean>(true);
-	const [searchQuery, setSearchQuery] = useState<string>("");
+	const searchQuery = getStudentsSearchQuery(useSearchParams());
 	const [paginationData, setPaginationData] = useState<PaginatedStudentsResult>({
 		data: [],
 		totalCount: 0,
@@ -48,6 +51,8 @@ const Students = () => {
 		) => {
 			if (isPending || !data?.user?.id) return;
 
+			const requestId = ++requestIdRef.current;
+
 			try {
 				setIsLoading(true);
 				setIsError(false);
@@ -60,6 +65,7 @@ const Students = () => {
 				};
 
 				const result = await getStudents(params);
+				if (requestId !== requestIdRef.current) return;
 
 				if (result.isSuccess) {
 					setPaginationData(result.data);
@@ -68,6 +74,7 @@ const Students = () => {
 					console.error("Failed to fetch students:", result.error);
 				}
 			} catch (error) {
+				if (requestId !== requestIdRef.current) return;
 				setIsError(true);
 				const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
 				console.error("Error loading students:", errorMessage);
@@ -76,7 +83,9 @@ const Students = () => {
 					description: "Unable to load student data. Please try again."
 				});
 			} finally {
-				setIsLoading(false);
+				if (requestId === requestIdRef.current) {
+					setIsLoading(false);
+				}
 			}
 		},
 		[data?.user?.id, isPending]
@@ -89,33 +98,26 @@ const Students = () => {
 		[loadStudents, filters.status, searchQuery]
 	);
 
-	const handleFilterChange = useCallback(
-		(newFilters: FilterParams) => {
-			setFilters((prev) => ({ ...prev, ...newFilters }));
-			posthog.capture("students_filtered", {
-				filters: newFilters.status || "all"
-			});
-			loadStudents(1, 10, newFilters.status, searchQuery);
-		},
-		[loadStudents, searchQuery]
-	);
+	const handleFilterChange = useCallback((newFilters: FilterParams) => {
+		setFilters((prev) => ({ ...prev, ...newFilters }));
+		posthog.capture("students_filtered", {
+			filters: newFilters.status || "all"
+		});
+	}, []);
 
 	const handleSearchChange = useCallback(
 		(query: string) => {
-			setSearchQuery(query);
+			const searchTerm = query.trim();
+			if (searchTerm) {
+				posthog.capture("students_searched", { query: searchTerm });
+			}
 
-			const timeoutId = setTimeout(() => {
-				if (query.trim()) {
-					posthog.capture("students_searched", {
-						query: query.trim()
-					});
-				}
-				loadStudents(1, 10, filters.status, query);
-			}, 300);
-
-			return () => clearTimeout(timeoutId);
+			window.history.replaceState(null, "", getStudentsPageHref(searchTerm));
+			if (searchTerm === searchQuery) {
+				loadStudents(1, 10, filters.status, searchTerm);
+			}
 		},
-		[loadStudents, filters.status]
+		[loadStudents, filters.status, searchQuery]
 	);
 
 	const handleStudentUpdate = useCallback((updatedStudent: StudentDetails) => {
@@ -147,8 +149,11 @@ const Students = () => {
 
 	useEffect(() => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- loadStudents is async; it sets loading/error state before awaiting the fetch, which matches React's documented data-fetching effect pattern. Safe: no state is derived synchronously from props/state outside the fetch.
-		loadStudents();
-	}, [loadStudents]);
+		loadStudents(1, 10, filters.status, searchQuery);
+		return () => {
+			requestIdRef.current += 1;
+		};
+	}, [loadStudents, filters.status, searchQuery]);
 
 	if (isPending) {
 		return (
@@ -229,4 +234,10 @@ const Students = () => {
 	);
 };
 
-export default Students;
+export default function StudentsPage() {
+	return (
+		<Suspense fallback={<Skeleton className="m-6 h-64" />}>
+			<Students />
+		</Suspense>
+	);
+}

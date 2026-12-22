@@ -30,7 +30,9 @@ export default function SidebarNavigationLink({
 			}}
 			onNavigate={(event) => {
 				if (shouldResetDashboardPage(pathname, href, resetOnReselect)) {
-					event.preventDefault();
+					if (!globalThis.location?.search) {
+						event.preventDefault();
+					}
 					onResetPage();
 				}
 			}}

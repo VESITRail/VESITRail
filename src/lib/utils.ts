@@ -1,9 +1,10 @@
 import { format } from "date-fns";
 import { twMerge } from "tailwind-merge";
+import { fromZonedTime } from "date-fns-tz";
 import { clsx, type ClassValue } from "clsx";
 import { AuthErrorCode, authErrorMessages } from "@/types/error";
 import type { ConcessionBookletStatusType } from "@/generated/zod";
-import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
+import { COLLEGE_TIME_ZONE, getCollegeCalendarDate, getCollegeWallClockDate } from "@/lib/academic-semester-window";
 
 export const cn = (...inputs: ClassValue[]) => {
 	return twMerge(clsx(inputs));
@@ -109,40 +110,42 @@ export const calculateSerialEndNumber = (serialStartNumber: string, totalPages: 
 	return `${prefix}${endNum.toString().padStart(match[2].length, "0")}`;
 };
 
-const PASS_TIME_ZONE = "Asia/Kolkata";
+export const formatIstDate = (date: Date | string): string => {
+	const calendarDate = getCollegeCalendarDate(new Date(date));
+	const [year, month, day] = calendarDate.toISOString().slice(0, 10).split("-");
+	return `${day}/${month}/${year}`;
+};
 
-export const formatIstDate = (date: Date | string): string => formatInTimeZone(date, PASS_TIME_ZONE, "dd/MM/yyyy");
+export const formatIstDayMonth = (date: Date | string): string => formatIstDate(date).slice(0, 6);
 
-export const formatIstDayMonth = (date: Date | string): string => formatInTimeZone(date, PASS_TIME_ZONE, "dd/MM/");
-
-export const formatIstYearShort = (date: Date | string): string => formatInTimeZone(date, PASS_TIME_ZONE, "yy");
+export const formatIstYearShort = (date: Date | string): string => formatIstDate(date).slice(-2);
 
 export const calculatePassExpiry = (issueDate: Date, durationInMonths: number): Date => {
-	const d = toZonedTime(issueDate, PASS_TIME_ZONE);
-	const originalDay = d.getDate();
-	d.setMonth(d.getMonth() + durationInMonths);
+	const d = getCollegeWallClockDate(issueDate);
+	const originalDay = d.getUTCDate();
+	d.setUTCMonth(d.getUTCMonth() + durationInMonths);
 
-	if (d.getDate() !== originalDay) {
-		d.setDate(0);
+	if (d.getUTCDate() !== originalDay) {
+		d.setUTCDate(0);
 	} else {
-		d.setDate(d.getDate() - 1);
+		d.setUTCDate(d.getUTCDate() - 1);
 	}
 
-	return fromZonedTime(d, PASS_TIME_ZONE);
+	return fromZonedTime(d.toISOString().slice(0, -1), COLLEGE_TIME_ZONE);
 };
 
 export const calculateConcessionValidity = (
 	approvedAt: Date,
-	durationInMonths: number
+	durationInMonths: number,
+	now = new Date()
 ): {
 	isValid: boolean;
 	expiryDate: Date;
 	daysRemaining: number;
 } => {
-	const now = new Date();
-	const zonedExpiry = toZonedTime(calculatePassExpiry(approvedAt, durationInMonths), PASS_TIME_ZONE);
-	zonedExpiry.setHours(23, 59, 59, 999);
-	const expiryDate = fromZonedTime(zonedExpiry, PASS_TIME_ZONE);
+	const zonedExpiry = getCollegeCalendarDate(calculatePassExpiry(approvedAt, durationInMonths));
+	zonedExpiry.setUTCHours(23, 59, 59, 999);
+	const expiryDate = fromZonedTime(zonedExpiry.toISOString().slice(0, -1), COLLEGE_TIME_ZONE);
 
 	const msInDay = 1000 * 60 * 60 * 24;
 	const timeDiff = expiryDate.getTime() - now.getTime();
@@ -151,7 +154,7 @@ export const calculateConcessionValidity = (
 	return {
 		expiryDate,
 		daysRemaining,
-		isValid: daysRemaining > 0
+		isValid: now.getTime() <= expiryDate.getTime()
 	};
 };
 

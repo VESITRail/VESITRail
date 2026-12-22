@@ -197,10 +197,13 @@ describe("Concession Integration", () => {
 		it("allows admin to get all applications", async () => {
 			await createApp("Pending");
 			await authenticateAs(adminUser.user.id);
-			const res = await getAllApplications({ page: 1, pageSize: 10 });
+
+			const res = await getAllApplications({ page: 1, pageSize: 10, searchQuery: studentUser.user.email });
 			expect(res.isSuccess).toBe(true);
+
 			if (res.isSuccess) {
 				expect(res.data.totalCount).toBeGreaterThanOrEqual(1);
+				expect(res.data.data.find((app) => app.id === createdAppId)?.student.userId).toBe(studentUser.user.id);
 			}
 		});
 
@@ -357,7 +360,9 @@ describe("Concession Integration", () => {
 
 			const detailsRes = await getConcessionApplicationDetails(createdAppId);
 			expect(detailsRes.isSuccess).toBe(true);
+
 			if (detailsRes.isSuccess) {
+				expect(detailsRes.data.student.userId).toBe(studentUser.user.id);
 				expect(detailsRes.data.status).toBe("Rejected");
 				expect(detailsRes.data.rejectionReason).toBe("Incorrect pass type selected");
 				expect(detailsRes.data.concessionBookletId).toBeNull();
@@ -676,7 +681,7 @@ describe("Concession Integration", () => {
 		it("updateConcessionIssueDate updates date for issued application", async () => {
 			await issueApp();
 			await authenticateAs(adminUser.user.id);
-			const newDate = new Date("2026-05-10T10:00:00Z");
+			const newDate = new Date();
 			const res = await updateConcessionIssueDate(issuedAppId, newDate);
 
 			expect(res.isSuccess).toBe(true);

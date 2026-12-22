@@ -56,6 +56,52 @@ describe("Student Management Integration", () => {
 			}
 		});
 
+		it("filters by the exact student ID even when students share a name", async () => {
+			await authenticateAs(adminUser.user.id);
+			const res = await getStudents({ page: 1, pageSize: 10, searchQuery: approvedStudent.user.id });
+			expect(res.isSuccess).toBe(true);
+			if (res.isSuccess) {
+				expect(res.data.totalCount).toBe(1);
+				expect(res.data.data.map((student) => student.userId)).toEqual([approvedStudent.user.id]);
+			}
+		});
+
+		it("prioritizes an exact student ID over a matching name", async () => {
+			await createTestStudent(prisma, { name: approvedStudent.user.id });
+			await authenticateAs(adminUser.user.id);
+			const res = await getStudents({ page: 1, pageSize: 10, searchQuery: ` ${approvedStudent.user.id} ` });
+			expect(res.isSuccess).toBe(true);
+			if (res.isSuccess) {
+				expect(res.data.totalCount).toBe(1);
+				expect(res.data.data.map((student) => student.userId)).toEqual([approvedStudent.user.id]);
+			}
+		});
+
+		it("applies status filters to an exact student ID search", async () => {
+			await authenticateAs(adminUser.user.id);
+			const res = await getStudents({
+				page: 1,
+				pageSize: 10,
+				statusFilter: "Pending",
+				searchQuery: approvedStudent.user.id
+			});
+			expect(res.isSuccess).toBe(true);
+			if (res.isSuccess) {
+				expect(res.data.totalCount).toBe(0);
+				expect(res.data.data).toEqual([]);
+			}
+		});
+
+		it("returns an empty page for an unknown student ID", async () => {
+			await authenticateAs(adminUser.user.id);
+			const res = await getStudents({ page: 1, pageSize: 10, searchQuery: "missing-student-id" });
+			expect(res.isSuccess).toBe(true);
+			if (res.isSuccess) {
+				expect(res.data.totalCount).toBe(0);
+				expect(res.data.data).toEqual([]);
+			}
+		});
+
 		it("filters students by status", async () => {
 			await authenticateAs(adminUser.user.id);
 			const res = await getStudents({ page: 1, pageSize: 10, statusFilter: "Pending" });
