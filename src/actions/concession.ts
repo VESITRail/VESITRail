@@ -20,6 +20,17 @@ import {
 	ConcessionApplicationStatusType
 } from "@/generated/zod";
 import {
+	type ConcessionBlocker,
+	getConcessionEligibility,
+	getIssueDateCorrectionError
+} from "@/lib/concession-eligibility";
+import {
+	selectAcademicSemester,
+	getCollegeCalendarDate,
+	isWithinAcademicSemesterWindow,
+	getAcademicSemesterApplicationOpening
+} from "@/lib/academic-semester-window";
+import {
 	type ConcessionSubmission,
 	ConcessionSubmissionSchema,
 	ConcessionApplicationIdSchema
@@ -29,13 +40,13 @@ import { revalidatePath } from "next/cache";
 import { getPaginationMeta } from "@/lib/pagination";
 import { calculateBookletStatus } from "@/lib/utils";
 import type { Prisma } from "@/generated/prisma/client";
+import { lockConcessionBooklets } from "@/lib/booklet-lock";
 import { deriveCertificateNumber } from "@/lib/booklet-serial";
 import { requireAdmin, requireStudent } from "@/lib/auth-guard";
 import { sendConcessionNotification } from "@/lib/notifications";
 import { LATEST_APPLICATION_ORDER } from "@/lib/application-order";
 import { lockStudentSubmission, SUBMISSION_LOCK_NAMESPACE } from "@/lib/advisory-lock";
-import { getConcessionEligibility, type ConcessionBlocker } from "@/lib/concession-eligibility";
-import { getAcademicSemesterApplicationOpening, getCollegeCalendarDate } from "@/lib/academic-semester-window";
+import { parseConcessionIssueDate } from "@/lib/validations/admin/concession-issue-date";
 
 export type Concession =
 	| (Pick<
@@ -172,14 +183,17 @@ export const getLastApplication = async (): Promise<Result<Concession, AuthError
 	}
 };
 
-async function readConcessionApplicationState(db: Prisma.TransactionClient, studentId: string) {
-	const today = getCollegeCalendarDate(new Date());
-
-	const nextSemester = await db.academicSemester.findFirst({
-		orderBy: { startDate: "asc" },
-		where: { endDate: { gte: today } },
-		select: { id: true, startDate: true, academicYearStart: true, term: true }
+async function readAcademicSemesterWindow(db: Prisma.TransactionClient, now: Date) {
+	const semesters = await db.academicSemester.findMany({
+		where: { endDate: { gte: getCollegeCalendarDate(now) } },
+		select: { id: true, startDate: true, endDate: true, academicYearStart: true, term: true }
 	});
+	return selectAcademicSemester(semesters, now);
+}
+
+async function readConcessionApplicationState(db: Prisma.TransactionClient, studentId: string) {
+	const now = new Date();
+	const { semester: applicableSemester, upcomingSemester: nextSemester } = await readAcademicSemesterWindow(db, now);
 
 	const latestApplication = await db.concessionApplication.findFirst({
 		where: { studentId },
@@ -187,13 +201,14 @@ async function readConcessionApplicationState(db: Prisma.TransactionClient, stud
 		select: { id: true, status: true, rejectionReason: true }
 	});
 
-	const openingDate = nextSemester ? getAcademicSemesterApplicationOpening(nextSemester.startDate) : null;
-	const upcomingSemester =
-		nextSemester && openingDate && openingDate > today
-			? { academicYearStart: nextSemester.academicYearStart, term: nextSemester.term, openingDate }
-			: null;
-
-	const semester = nextSemester && !upcomingSemester ? { id: nextSemester.id } : null;
+	const upcomingSemester = nextSemester
+		? {
+				academicYearStart: nextSemester.academicYearStart,
+				term: nextSemester.term,
+				openingDate: getAcademicSemesterApplicationOpening(nextSemester.startDate)
+			}
+		: null;
+	const semester = applicableSemester;
 	const applications = await db.concessionApplication.findMany({
 		where: {
 			studentId,
@@ -203,7 +218,7 @@ async function readConcessionApplicationState(db: Prisma.TransactionClient, stud
 		select: { ...studentConcessionSelect, semesterId: true }
 	});
 
-	const eligibility = getConcessionEligibility(applications, semester?.id ?? null);
+	const eligibility = getConcessionEligibility(applications, semester?.id ?? null, now);
 	const applicationType: ConcessionApplicationTypeType = eligibility.previousPass ? "Renewal" : "New";
 
 	return {
@@ -538,6 +553,19 @@ export const getAllApplications = async (
 	}
 };
 
+class SemesterWindowChangedError extends Error {}
+
+async function lockConcessionReferences(
+	tx: Prisma.TransactionClient,
+	stationId: string,
+	concessionClassId: string,
+	concessionPeriodId: string
+) {
+	await tx.$queryRaw`SELECT id FROM "Station" WHERE id = ${stationId} FOR SHARE`;
+	await tx.$queryRaw`SELECT id FROM "ConcessionClass" WHERE id = ${concessionClassId} FOR SHARE`;
+	await tx.$queryRaw`SELECT id FROM "ConcessionPeriod" WHERE id = ${concessionPeriodId} FOR SHARE`;
+}
+
 async function submitStudentConcession(
 	data: ConcessionSubmission,
 	correction?: { applicationId: string }
@@ -564,6 +592,8 @@ async function submitStudentConcession(
 		const submission = await prisma.$transaction(
 			async (tx): Promise<Result<Concession, AuthError | ValidationError>> => {
 				await lockStudentSubmission(tx, SUBMISSION_LOCK_NAMESPACE.concession, studentId);
+				await tx.$queryRaw`SELECT "userId" FROM "Student" WHERE "userId" = ${studentId} FOR SHARE`;
+				await lockConcessionReferences(tx, stationId, concessionClassId, concessionPeriodId);
 
 				const student = await tx.student.findUnique({
 					where: { userId: studentId },
@@ -645,6 +675,21 @@ async function submitStudentConcession(
 					return failure(validationError("Selected concession period is currently unavailable", "concessionPeriodId"));
 				}
 
+				if (state.previousPass) {
+					const conflictingRenewal = await tx.concessionApplication.findUnique({
+						where: { previousApplicationId: state.previousPass.id },
+						select: { id: true }
+					});
+					if (conflictingRenewal && conflictingRenewal.id !== state.correction?.id) {
+						return failure(
+							validationError(
+								"An existing renewal relationship conflicts with this application. Please contact support",
+								"previousApplicationId"
+							)
+						);
+					}
+				}
+
 				const details = {
 					stationId,
 					concessionClassId,
@@ -671,6 +716,11 @@ async function submitStudentConcession(
 							select: studentConcessionWithPreviousSelect
 						});
 
+				if (!isWithinAcademicSemesterWindow(state.semester, new Date())) {
+					throw new SemesterWindowChangedError(
+						"The application semester has changed. Review the current form and try again"
+					);
+				}
 				return success(application);
 			}
 		);
@@ -679,6 +729,9 @@ async function submitStudentConcession(
 
 		return submission;
 	} catch (error) {
+		if (error instanceof SemesterWindowChangedError) {
+			return failure(validationError(error.message, "semesterId"));
+		}
 		if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
 			return failure(
 				validationError("Your application status has changed. Review the current form and try again", "status")
@@ -702,6 +755,7 @@ async function findConcessionForUpdate(tx: Prisma.TransactionClient, application
 	if (!owner) return null;
 
 	await lockStudentSubmission(tx, SUBMISSION_LOCK_NAMESPACE.concession, owner.studentId);
+	await tx.$queryRaw`SELECT "userId" FROM "Student" WHERE "userId" = ${owner.studentId} FOR SHARE`;
 	return tx.concessionApplication.findUnique({ where: { id: applicationId } });
 }
 
@@ -742,7 +796,20 @@ export const reviewConcessionApplication = async (
 				}
 			}
 
+			if (status === "Rejected" && application.status === "Issued") {
+				const dependent = await tx.concessionApplication.findUnique({
+					where: { previousApplicationId: application.id },
+					select: { id: true }
+				});
+				if (dependent) {
+					return failure(
+						validationError("Cannot reject an issued concession that is referenced by a renewal application", "status")
+					);
+				}
+			}
+
 			const bookletId = application.concessionBookletId;
+			if (status === "Rejected" && bookletId) await lockConcessionBooklets(tx, [bookletId]);
 
 			const updated = await tx.concessionApplication.update({
 				where: { id: applicationId, status: application.status },
@@ -866,6 +933,49 @@ export const assignBookletToConcession = async (
 				throw new Error("Booklet is already assigned to this application");
 			}
 
+			const finalClassId = concessionClassId ?? application.concessionClassId;
+			const finalPeriodId = concessionPeriodId ?? application.concessionPeriodId;
+			await lockConcessionReferences(tx, application.stationId, finalClassId, finalPeriodId);
+
+			const student = await tx.student.findUnique({
+				where: { userId: application.studentId },
+				select: { status: true, station: { select: { id: true, isActive: true } } }
+			});
+
+			if (student?.status !== "Approved") {
+				return failure(validationError("The student's account must be approved before issuance", "status"));
+			}
+
+			if (student.station.id !== application.stationId || !student.station.isActive) {
+				return failure(
+					validationError(
+						"The application station must match the student's active verified station before issuance",
+						"stationId"
+					)
+				);
+			}
+
+			const concessionClass = await tx.concessionClass.findFirst({
+				where: { id: finalClassId, isActive: true },
+				select: { id: true }
+			});
+
+			if (!concessionClass) {
+				return failure(validationError("Selected concession class is currently unavailable", "concessionClassId"));
+			}
+
+			const concessionPeriod = await tx.concessionPeriod.findFirst({
+				where: { id: finalPeriodId, isActive: true },
+				select: { id: true }
+			});
+
+			if (!concessionPeriod) {
+				return failure(validationError("Selected concession period is currently unavailable", "concessionPeriodId"));
+			}
+
+			await tx.$executeRaw`LOCK TABLE "AcademicSemester" IN SHARE MODE`;
+			await lockConcessionBooklets(tx, [bookletId]);
+
 			const booklet = await tx.concessionBooklet.findUnique({
 				where: { id: bookletId },
 				include: {
@@ -885,8 +995,8 @@ export const assignBookletToConcession = async (
 				throw new Error("Booklet is not available for use");
 			}
 
-			if (pageOffset < 0 || pageOffset >= booklet.totalPages) {
-				throw new Error(`Page offset must be between 0 and ${booklet.totalPages - 1}`);
+			if (!Number.isInteger(pageOffset) || pageOffset < 0 || pageOffset >= booklet.totalPages) {
+				throw new Error(`Page offset must be an integer between 0 and ${booklet.totalPages - 1}`);
 			}
 
 			const assignedOffsets = new Set<number>();
@@ -900,16 +1010,83 @@ export const assignBookletToConcession = async (
 				throw new Error("Slip number is already assigned in this booklet");
 			}
 
+			const issuedAt = new Date();
+			const { semester, ambiguous } = await readAcademicSemesterWindow(tx, issuedAt);
+			if (!semester) {
+				return failure(
+					validationError(
+						ambiguous
+							? "Multiple academic semester application windows are open. Review the semester configuration before issuing"
+							: "Concession issuance is closed for the semester break",
+						"semesterId"
+					)
+				);
+			}
+
+			const issuedApplications = await tx.concessionApplication.findMany({
+				where: {
+					status: "Issued",
+					id: { not: application.id },
+					studentId: application.studentId
+				},
+				select: {
+					id: true,
+					status: true,
+					shortId: true,
+					issuedAt: true,
+					createdAt: true,
+					reviewedAt: true,
+					semesterId: true,
+					applicationType: true,
+					concessionPeriod: { select: { duration: true } }
+				}
+			});
+			const { blocker, previousPass } = getConcessionEligibility(issuedApplications, semester.id, issuedAt);
+			if (blocker) {
+				return failure(
+					validationError(
+						blocker.status === "ActivePass"
+							? "Cannot issue while the student's current concession pass is still active"
+							: "The student's issued application needs verification before another concession can be issued",
+						"status"
+					)
+				);
+			}
+
+			const conflictingRenewal = await tx.concessionApplication.findFirst({
+				where: {
+					OR: [
+						{ previousApplicationId: application.id },
+						...(previousPass ? [{ previousApplicationId: previousPass.id, id: { not: application.id } }] : []),
+						...(application.previousApplicationId
+							? [{ id: application.previousApplicationId, studentId: { not: application.studentId } }]
+							: [])
+					]
+				},
+				select: { id: true }
+			});
+			if (conflictingRenewal) {
+				return failure(
+					validationError(
+						"An existing renewal relationship conflicts with this issuance. Review the student's application history",
+						"previousApplicationId"
+					)
+				);
+			}
+
 			const updatedApplication = await tx.concessionApplication.update({
 				where: { id: applicationId },
 				data: {
+					issuedAt,
 					status: "Issued",
-					issuedAt: new Date(),
 					pageOffset: pageOffset,
+					semesterId: semester.id,
 					reviewedById: verifiedAdminId,
 					concessionBookletId: bookletId,
-					...(concessionClassId ? { concessionClassId } : {}),
-					...(concessionPeriodId ? { concessionPeriodId } : {})
+					concessionClassId: finalClassId,
+					concessionPeriodId: finalPeriodId,
+					previousApplicationId: previousPass?.id ?? null,
+					applicationType: previousPass ? "Renewal" : "New"
 				},
 				include: {
 					concessionClass: {
@@ -932,14 +1109,21 @@ export const assignBookletToConcession = async (
 				}
 			});
 
-			return updatedApplication;
+			if (!isWithinAcademicSemesterWindow(semester, new Date())) {
+				throw new SemesterWindowChangedError("The issuance semester has changed. Review the application and try again");
+			}
+			return success(updatedApplication);
 		});
 
+		if (!result.isSuccess) return result;
 		revalidatePath("/dashboard/admin");
 		revalidatePath(`/dashboard/admin/booklets/${bookletId}`);
 
-		return success(result);
+		return result;
 	} catch (error) {
+		if (error instanceof SemesterWindowChangedError) {
+			return failure(validationError(error.message, "semesterId"));
+		}
 		console.error("Error assigning booklet to concession:", error);
 
 		if (error instanceof Error) {
@@ -1024,6 +1208,16 @@ export const reprintConcessionApplication = async (
 				throw new Error("Only issued applications can be reprinted");
 			}
 
+			if (!application.issuedAt && !application.reviewedAt) {
+				return failure(validationError("Verify the original issue date before reprinting", "issueDate"));
+			}
+
+			if (concessionPeriodId !== undefined && concessionPeriodId !== application.concessionPeriodId) {
+				return failure(
+					validationError("Reprinting must preserve the original concession period", "concessionPeriodId")
+				);
+			}
+
 			const oldBookletId = application.concessionBookletId;
 			const oldPageOffset = application.pageOffset;
 
@@ -1033,6 +1227,7 @@ export const reprintConcessionApplication = async (
 				);
 			}
 
+			await lockConcessionBooklets(tx, oldBookletId ? [oldBookletId, bookletId] : [bookletId]);
 			const targetBooklet = await tx.concessionBooklet.findUnique({
 				where: { id: bookletId },
 				include: {
@@ -1053,8 +1248,8 @@ export const reprintConcessionApplication = async (
 				throw new Error("Selected booklet is not available for use");
 			}
 
-			if (pageOffset < 0 || pageOffset >= targetBooklet.totalPages) {
-				throw new Error(`Page offset must be between 0 and ${targetBooklet.totalPages - 1}`);
+			if (!Number.isInteger(pageOffset) || pageOffset < 0 || pageOffset >= targetBooklet.totalPages) {
+				throw new Error(`Page offset must be an integer between 0 and ${targetBooklet.totalPages - 1}`);
 			}
 
 			const isAlreadyAssigned = targetBooklet.applications.some(
@@ -1069,12 +1264,10 @@ export const reprintConcessionApplication = async (
 				where: { id: applicationId },
 				data: {
 					status: "Issued",
-					issuedAt: new Date(),
 					pageOffset: pageOffset,
 					reviewedById: verifiedAdminId,
 					concessionBookletId: bookletId,
-					...(concessionClassId ? { concessionClassId } : {}),
-					...(concessionPeriodId ? { concessionPeriodId } : {})
+					...(concessionClassId ? { concessionClassId } : {})
 				},
 				include: {
 					concessionClass: {
@@ -1137,17 +1330,18 @@ export const reprintConcessionApplication = async (
 				}
 			}
 
-			return { updatedApplication, oldBookletId };
+			return success({ updatedApplication, oldBookletId });
 		});
 
+		if (!result.isSuccess) return result;
 		revalidatePath("/dashboard/admin");
 		revalidatePath("/dashboard/admin/booklets");
 		revalidatePath(`/dashboard/admin/booklets/${bookletId}`);
-		if (result.oldBookletId && result.oldBookletId !== bookletId) {
-			revalidatePath(`/dashboard/admin/booklets/${result.oldBookletId}`);
+		if (result.data.oldBookletId && result.data.oldBookletId !== bookletId) {
+			revalidatePath(`/dashboard/admin/booklets/${result.data.oldBookletId}`);
 		}
 
-		return success(result.updatedApplication);
+		return success(result.data.updatedApplication);
 	} catch (error) {
 		console.error("Error reprinting concession application:", error);
 
@@ -1198,8 +1392,8 @@ export const updateConcessionIssueDate = async (
 	if (!adminResult.isSuccess) return adminResult;
 
 	try {
-		const parsedDate = typeof issueDate === "string" ? new Date(issueDate) : issueDate;
-		if (!(parsedDate instanceof Date) || Number.isNaN(parsedDate.getTime())) {
+		const parsedDate = parseConcessionIssueDate(issueDate);
+		if (!parsedDate) {
 			return failure(validationError("Invalid issue date provided", "issueDate"));
 		}
 
@@ -1213,6 +1407,50 @@ export const updateConcessionIssueDate = async (
 			if (application.status !== "Issued") {
 				return failure(validationError("Only issued applications can have their issue date updated", "status"));
 			}
+
+			await tx.$executeRaw`LOCK TABLE "AcademicSemester" IN SHARE MODE`;
+
+			const semester = await tx.academicSemester.findUniqueOrThrow({
+				where: { id: application.semesterId },
+				select: { startDate: true, endDate: true }
+			});
+
+			const period = await tx.concessionPeriod.findUniqueOrThrow({
+				select: { duration: true },
+				where: { id: application.concessionPeriodId }
+			});
+
+			const history = await tx.concessionApplication.findMany({
+				where: {
+					id: { not: application.id },
+					OR: [
+						{ studentId: application.studentId, status: "Issued" },
+						{ previousApplicationId: application.id },
+						...(application.previousApplicationId ? [{ id: application.previousApplicationId }] : [])
+					]
+				},
+				select: {
+					id: true,
+					status: true,
+					shortId: true,
+					issuedAt: true,
+					createdAt: true,
+					studentId: true,
+					reviewedAt: true,
+					semesterId: true,
+					applicationType: true,
+					previousApplicationId: true,
+					concessionPeriod: { select: { duration: true } }
+				}
+			});
+			const correctionError = getIssueDateCorrectionError(
+				{ ...application, concessionPeriod: period },
+				history,
+				semester,
+				parsedDate,
+				new Date()
+			);
+			if (correctionError) return failure(validationError(correctionError, "issueDate"));
 
 			const updatedApplication = await tx.concessionApplication.update({
 				where: { id: applicationId, status: "Issued" },

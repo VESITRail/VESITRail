@@ -2,7 +2,6 @@
 
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -12,10 +11,11 @@ import { Combobox } from "@/components/ui/combobox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminApplication } from "@/actions/concession";
 import { AlertCircle, ExternalLink } from "lucide-react";
+import { getConcessionClasses } from "@/actions/utils";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import StudentNameLink from "@/components/admin/student-name-link";
-import { getConcessionClasses, getConcessionPeriods } from "@/actions/utils";
-import { ConcessionBookletStatusType, ConcessionClass, ConcessionPeriod } from "@/generated/zod";
+import { formatCollegeDateLong } from "@/lib/academic-semester-window";
+import { ConcessionBookletStatusType, ConcessionClass } from "@/generated/zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AvailableBooklet, getAvailableBooklets, getBookletAssignedStudents } from "@/actions/booklets";
 import { Dialog, DialogTitle, DialogFooter, DialogHeader, DialogContent } from "@/components/ui/dialog";
@@ -29,8 +29,7 @@ type ReprintApplicationDialogProps = {
 		applicationId: string,
 		bookletId: string,
 		pageOffset: number,
-		concessionClassId?: string,
-		concessionPeriodId?: string
+		concessionClassId?: string
 	) => Promise<void>;
 };
 
@@ -59,10 +58,8 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 	const [isReprinting, setIsReprinting] = useState<boolean>(false);
 	const [selectedClassId, setSelectedClassId] = useState<string>("");
 	const [nextSerialNumber, setNextSerialNumber] = useState<string>("");
-	const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
 	const [selectedBookletId, setSelectedBookletId] = useState<string>("");
 	const [concessionClasses, setConcessionClasses] = useState<ConcessionClass[]>([]);
-	const [concessionPeriods, setConcessionPeriods] = useState<ConcessionPeriod[]>([]);
 	const [availableBooklets, setAvailableBooklets] = useState<AvailableBooklet[]>([]);
 	const [assignedOffsets, setAssignedOffsets] = useState<Map<number, { studentName: string; shortId: number }>>(
 		new Map()
@@ -71,11 +68,7 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 	const loadDialogData = useCallback(async () => {
 		setIsLoading(true);
 		try {
-			const [bookletsRes, classesRes, periodsRes] = await Promise.all([
-				getAvailableBooklets(),
-				getConcessionClasses(),
-				getConcessionPeriods()
-			]);
+			const [bookletsRes, classesRes] = await Promise.all([getAvailableBooklets(), getConcessionClasses()]);
 
 			if (bookletsRes.isSuccess) {
 				setAvailableBooklets(bookletsRes.data);
@@ -111,23 +104,6 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 					}
 				} else if (appClassId) {
 					setSelectedClassId(appClassId);
-				}
-			}
-
-			if (periodsRes.isSuccess) {
-				setConcessionPeriods(periodsRes.data);
-
-				const appPeriodId = application?.concessionPeriod.id;
-				const isAppPeriodActive = periodsRes.data.some((p) => p.id === appPeriodId && p.isActive);
-				if (!isAppPeriodActive) {
-					const firstActivePeriod = periodsRes.data.find((p) => p.isActive);
-					if (firstActivePeriod) {
-						setSelectedPeriodId(firstActivePeriod.id);
-					} else if (appPeriodId) {
-						setSelectedPeriodId(appPeriodId);
-					}
-				} else if (appPeriodId) {
-					setSelectedPeriodId(appPeriodId);
 				}
 			}
 		} catch (error) {
@@ -262,13 +238,7 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 
 		setIsReprinting(true);
 		try {
-			await onReprint(
-				application.id,
-				selectedBookletId,
-				offset,
-				selectedClassId || undefined,
-				selectedPeriodId || undefined
-			);
+			await onReprint(application.id, selectedBookletId, offset, selectedClassId || undefined);
 			handleClose();
 		} catch (error) {
 			console.error("Error reprinting application:", error);
@@ -283,7 +253,6 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 		setNextSerialNumber("");
 		setSelectedBookletId("");
 		setSelectedClassId("");
-		setSelectedPeriodId("");
 		setAvailableBooklets([]);
 		setAssignedOffsets(new Map());
 		onClose();
@@ -326,7 +295,6 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 	}, [selectedBooklet, assignedOffsets]);
 
 	const selectedClassIsActive = concessionClasses.some((c) => c.id === selectedClassId && c.isActive);
-	const selectedPeriodIsActive = concessionPeriods.some((p) => p.id === selectedPeriodId && p.isActive);
 
 	const isSlipValid = (() => {
 		if (!slipInput.trim() || !selectedBooklet || !application) return false;
@@ -399,7 +367,9 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Issued Date</div>
 										<div className="text-sm font-medium">
-											{application.issuedAt ? format(new Date(application.issuedAt), "MMMM d, yyyy") : "N/A"}
+											{(application.issuedAt ?? application.reviewedAt)
+												? formatCollegeDateLong(new Date((application.issuedAt ?? application.reviewedAt)!))
+												: "N/A"}
 										</div>
 									</div>
 								</div>
@@ -488,24 +458,12 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 									<Label htmlFor="reprint-concession-period" className="text-sm font-medium">
 										Concession Period
 									</Label>
-									<Select value={selectedPeriodId} onValueChange={setSelectedPeriodId} disabled={isReprinting}>
-										<SelectTrigger id="reprint-concession-period" className="w-full h-10">
-											<SelectValue placeholder="Select period" />
-										</SelectTrigger>
-										<SelectContent>
-											{concessionPeriods.length === 0 ? (
-												<SelectItem disabled value="">
-													No periods available
-												</SelectItem>
-											) : (
-												concessionPeriods.map((period) => (
-													<SelectItem key={period.id} value={period.id} isUnavailable={!period.isActive}>
-														{period.name} ({period.duration} {period.duration === 1 ? "month" : "months"})
-													</SelectItem>
-												))
-											)}
-										</SelectContent>
-									</Select>
+									<Input
+										readOnly
+										className="h-10 bg-muted/50"
+										id="reprint-concession-period"
+										value={application?.concessionPeriod.name ?? ""}
+									/>
 								</div>
 							</div>
 
@@ -645,7 +603,6 @@ const ReprintApplicationDialog: React.FC<ReprintApplicationDialogProps> = ({
 							!isSlipValid ||
 							!selectedBookletId ||
 							!selectedClassIsActive ||
-							!selectedPeriodIsActive ||
 							availableBooklets.length === 0
 						}
 					>

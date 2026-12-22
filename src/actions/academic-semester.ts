@@ -24,7 +24,7 @@ import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth-guard";
 import { Prisma } from "@/generated/prisma/client";
-import { getAcademicSemesterOverlapBounds } from "@/lib/academic-semester-window";
+import { getAcademicSemesterOverlapBounds, isWithinAcademicSemesterWindow } from "@/lib/academic-semester-window";
 
 const semesterSelect = {
 	id: true,
@@ -110,7 +110,29 @@ async function saveAcademicSemester(
 				await tx.$executeRaw`LOCK TABLE "AcademicSemester" IN SHARE ROW EXCLUSIVE MODE`;
 
 				if (id) {
-					await tx.academicSemester.findUniqueOrThrow({ where: { id }, select: { id: true } });
+					const existing = await tx.academicSemester.findUniqueOrThrow({
+						where: { id },
+						select: { startDate: true, endDate: true }
+					});
+					if (
+						existing.startDate.getTime() !== data.startDate.getTime() ||
+						existing.endDate.getTime() !== data.endDate.getTime()
+					) {
+						const issuedApplications = await tx.concessionApplication.findMany({
+							where: { semesterId: id, status: "Issued" },
+							select: { issuedAt: true, reviewedAt: true }
+						});
+						for (const application of issuedApplications) {
+							const issuedAt = application.issuedAt ?? application.reviewedAt;
+							if (!issuedAt || !isWithinAcademicSemesterWindow(data, issuedAt)) {
+								return failure(
+									validationError(
+										"The edited semester window must include the issue dates of all its issued concessions"
+									)
+								);
+							}
+						}
+					}
 				}
 
 				const sameTerm = await tx.academicSemester.findUnique({

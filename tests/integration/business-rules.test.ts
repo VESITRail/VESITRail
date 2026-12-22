@@ -214,7 +214,7 @@ describe("Business Rules Integration", () => {
 			if (!res.isSuccess) {
 				expect(res.error).toMatchObject({
 					type: "VALIDATION_ERROR",
-					message: "Page offset must be between 0 and 49"
+					message: "Page offset must be an integer between 0 and 49"
 				});
 			}
 		});

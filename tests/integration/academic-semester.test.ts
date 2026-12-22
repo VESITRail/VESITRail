@@ -441,6 +441,24 @@ describe("Academic semester actions", () => {
 		});
 	});
 
+	it("permits a date edit that keeps an issued concession in the seven-day early window", async () => {
+		const semester = unwrap(await createAcademicSemester(evenSemester));
+		const { student } = await createTestStudent(prisma);
+		const issueDate = new Date(semester.startDate.getTime() - 7 * 86400000);
+
+		await createTestApplication(prisma, {
+			status: "Issued",
+			issuedAt: issueDate,
+			semesterId: semester.id,
+			studentId: student.userId
+		});
+
+		expect(await updateAcademicSemester(semester.id, { ...evenSemester, endDate: "2027-07-23" })).toMatchObject({
+			isSuccess: true,
+			data: { id: semester.id, endDate: new Date("2027-07-23") }
+		});
+	});
+
 	it("preserves existing application links when an admin corrects semester dates", async () => {
 		const semester = unwrap(await createAcademicSemester(evenSemester));
 		const { student } = await createTestStudent(prisma);

@@ -644,12 +644,13 @@ const ApplicationsTable = ({
 
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: new Date(),
-					concessionBookletId: bookletId,
 					concessionClass: updatedClass,
+					issuedAt: result.data.issuedAt,
+					concessionBookletId: bookletId,
 					concessionPeriod: updatedPeriod,
 					pageOffset: result.data.pageOffset,
 					status: "Issued" as ApplicationStatus,
+					applicationType: result.data.applicationType,
 					reviewedAt: targetApplication?.reviewedAt || new Date()
 				};
 
@@ -675,8 +676,8 @@ const ApplicationsTable = ({
 
 		toast.promise(approvePromise, {
 			loading: "Assigning booklet page...",
-			error: "Failed to assign booklet page",
-			success: "Booklet Page Assigned & Sent to Printer"
+			success: "Booklet Page Assigned & Sent to Printer",
+			error: (error) => (error instanceof Error ? error.message : "Failed to assign booklet page")
 		});
 	};
 
@@ -704,8 +705,8 @@ const ApplicationsTable = ({
 
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: new Date(),
 					concessionClass: updatedClass,
+					issuedAt: result.data.issuedAt,
 					concessionBookletId: bookletId,
 					concessionPeriod: updatedPeriod,
 					pageOffset: result.data.pageOffset,
@@ -735,8 +736,8 @@ const ApplicationsTable = ({
 
 		toast.promise(reprintPromise, {
 			loading: "Reprinting concession pass...",
-			error: "Failed to reprint concession pass",
-			success: "Concession Pass Reprinted & Sent to Printer"
+			success: "Concession Pass Reprinted & Sent to Printer",
+			error: (error) => (error instanceof Error ? error.message : "Failed to reprint concession pass")
 		});
 	};
 
@@ -793,8 +794,8 @@ const ApplicationsTable = ({
 
 		toast.promise(rejectPromise, {
 			loading: "Rejecting application...",
-			error: "Failed to reject application",
 			success: "Application Rejected Successfully",
+			error: (error) => (error instanceof Error ? error.message : "Failed to reject application"),
 			finally: () => {
 				setIsRejecting(false);
 			}
@@ -830,7 +831,7 @@ const ApplicationsTable = ({
 				const fallbackApp = targetApplication || localApplications.find((app) => app.id === applicationId)!;
 				const updatedApplication: AdminApplication = {
 					...fallbackApp,
-					issuedAt: newDate
+					issuedAt: result.data.issuedAt
 				};
 
 				posthog.capture("concession_issue_date_updated", {
@@ -853,8 +854,8 @@ const ApplicationsTable = ({
 
 		toast.promise(updateDatePromise, {
 			loading: "Updating issue date...",
-			error: "Failed to update issue date",
-			success: "Issue Date Updated Successfully"
+			success: "Issue Date Updated Successfully",
+			error: (error) => (error instanceof Error ? error.message : "Failed to update issue date")
 		});
 	};
 

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	formatCollegeDateLong,
+	collegeCalendarSelection,
+	collegeIssueDateFromCalendarSelection
+} from "@/lib/academic-semester-window";
 import { format } from "date-fns";
 import { useState, useMemo } from "react";
 import { Label } from "@/components/ui/label";
@@ -27,7 +32,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 }) => {
 	const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 	const [isDatePickerOpen, setIsDatePickerOpen] = useState<boolean>(false);
-	const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+	const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => collegeCalendarSelection(new Date()));
 
 	const currentVoucherInfo = useMemo(() => {
 		if (!application) return null;
@@ -48,7 +53,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 
 	const handleClose = () => {
 		setIsDatePickerOpen(false);
-		setSelectedDate(new Date());
+		setSelectedDate(collegeCalendarSelection(new Date()));
 		onClose();
 	};
 
@@ -57,7 +62,7 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 
 		setIsSubmitting(true);
 		try {
-			await onUpdateDate(application.id, selectedDate);
+			await onUpdateDate(application.id, collegeIssueDateFromCalendarSelection(selectedDate));
 			handleClose();
 		} catch (error) {
 			console.error("Error updating issue date:", error);
@@ -104,7 +109,9 @@ export const UpdateIssueDateDialog: React.FC<UpdateIssueDateDialogProps> = ({
 									<div>
 										<div className="text-xs text-muted-foreground mb-1">Current Issue Date</div>
 										<div className="text-sm font-medium">
-											{application.issuedAt ? format(new Date(application.issuedAt), "MMMM d, yyyy") : "N/A"}
+											{(application.issuedAt ?? application.reviewedAt)
+												? formatCollegeDateLong(new Date((application.issuedAt ?? application.reviewedAt)!))
+												: "N/A"}
 										</div>
 									</div>
 								</div>

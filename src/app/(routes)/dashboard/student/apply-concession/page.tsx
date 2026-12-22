@@ -42,7 +42,6 @@ import posthog from "posthog-js";
 import Status from "@/components/ui/status";
 import { useRouter } from "next/navigation";
 import { Label } from "@/components/ui/label";
-import { formatInTimeZone } from "date-fns-tz";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +50,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatAcademicYear } from "@/lib/academic-semester-table";
 import { ConcessionClass, ConcessionPeriod } from "@/generated/zod";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
+import { formatCollegeDateLong } from "@/lib/academic-semester-window";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import SlideButton, { type SlideButtonRef } from "@/components/ui/slide-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -147,11 +147,7 @@ function getBlockerStatus(blocker: NonNullable<ConcessionApplicationState["block
 				icon: CheckCircle,
 				iconBg: "bg-green-600",
 				title: "Active Concession",
-				description: `Your concession is valid until ${formatInTimeZone(
-					blocker.expiryDate,
-					"Asia/Kolkata",
-					"MMMM dd, yyyy"
-				)}. Days remaining: ${blocker.daysRemaining}.`
+				description: `Your concession is valid until ${formatCollegeDateLong(blocker.expiryDate)}. Days remaining: ${blocker.daysRemaining}.`
 			};
 		case "UnverifiedPass":
 			return {
@@ -389,7 +385,7 @@ const ConcessionApplicationForm = () => {
 						button={{ href: "/dashboard/student", label: "View Application History", icon: History }}
 						description={
 							upcomingSemester
-								? `Concession applications for the ${formatAcademicYear(upcomingSemester.academicYearStart)} ${upcomingSemester.term} semester open on ${formatInTimeZone(upcomingSemester.openingDate, "UTC", "MMMM d, yyyy")}.`
+								? `Concession applications for the ${formatAcademicYear(upcomingSemester.academicYearStart)} ${upcomingSemester.term} semester open on ${new Date(upcomingSemester.openingDate).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })}.`
 								: "Please check back for the next application opening date."
 						}
 					/>

@@ -681,7 +681,7 @@ describe("Concession Integration", () => {
 		it("updateConcessionIssueDate updates date for issued application", async () => {
 			await issueApp();
 			await authenticateAs(adminUser.user.id);
-			const newDate = new Date("2026-05-10T10:00:00Z");
+			const newDate = new Date();
 			const res = await updateConcessionIssueDate(issuedAppId, newDate);
 
 			expect(res.isSuccess).toBe(true);
