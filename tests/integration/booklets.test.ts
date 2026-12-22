@@ -7,7 +7,9 @@ import {
 	createTestAdmin,
 	createTestStudent,
 	seedReferenceData,
-	createTestSemester
+	createTestBooklet,
+	createTestSemester,
+	createTestApplication
 } from "./helpers";
 import {
 	getBooklet,
@@ -201,6 +203,55 @@ describe("Booklets Integration", () => {
 				isExhausted: false,
 				serialStartNumber: "0900000"
 			});
+		});
+
+		it("keeps the booklet exhausted when the final slip is allocated during a concurrent edit", async () => {
+			const { user } = await createTestStudent(prisma);
+			const booklet = await createTestBooklet(prisma);
+			const application = await createTestApplication(prisma, {
+				semesterId,
+				status: "Issued",
+				studentId: user.id,
+				issuedAt: new Date()
+			});
+
+			await authenticateAs(adminUser.user.id);
+			const connection = await pool.connect();
+			let edit: ReturnType<typeof updateBooklet> | undefined;
+
+			try {
+				await connection.query("BEGIN");
+				await connection.query('SELECT id FROM "ConcessionBooklet" WHERE id = $1 FOR UPDATE', [booklet.id]);
+				await connection.query(
+					'UPDATE "ConcessionApplication" SET "concessionBookletId" = $1, "pageOffset" = $2 WHERE id = $3',
+					[booklet.id, booklet.totalPages - 1, application.id]
+				);
+				await connection.query('UPDATE "ConcessionBooklet" SET status = $2 WHERE id = $1', [booklet.id, "Exhausted"]);
+
+				const { rows } = await connection.query("SELECT pg_backend_pid() AS pid");
+				edit = updateBooklet(booklet.id, {
+					anchorX: 10,
+					anchorY: 15,
+					isExhausted: false,
+					serialStartNumber: booklet.serialStartNumber
+				});
+				await expect
+					.poll(
+						async () =>
+							(
+								await pool.query("SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", [
+									rows[0].pid
+								])
+							).rowCount,
+						{ timeout: 2000 }
+					)
+					.toBe(1);
+			} finally {
+				await connection.query("COMMIT");
+				connection.release();
+				await edit;
+			}
+			expect(await edit).toMatchObject({ isSuccess: true, data: { status: "Exhausted" } });
 		});
 
 		it("rejects overlapping serial number range with existing booklet", async () => {

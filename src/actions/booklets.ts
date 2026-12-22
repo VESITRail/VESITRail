@@ -23,6 +23,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getPaginationMeta } from "@/lib/pagination";
 import type { Prisma } from "@/generated/prisma/client";
+import { lockConcessionBooklets } from "@/lib/booklet-lock";
 import { calculateSerialEndNumber, calculateBookletStatus } from "@/lib/utils";
 import { deriveCertificateNumber, getBookletSerialNo } from "@/lib/booklet-serial";
 
@@ -391,12 +392,19 @@ export const updateBooklet = async (
 		}
 
 		const updatedBooklet = await prisma.$transaction(async (tx) => {
-			const remainingAppCount = await tx.concessionApplication.count({
-				where: { concessionBookletId: bookletId }
+			await lockConcessionBooklets(tx, [bookletId]);
+			const booklet = await tx.concessionBooklet.findUniqueOrThrow({
+				where: { id: bookletId },
+				select: { totalPages: true, applications: { select: { pageOffset: true } } }
 			});
 
-			const isAutoExhausted = remainingAppCount >= 50;
-			const newStatus = calculateBookletStatus(remainingAppCount, 50, data.isExhausted || isAutoExhausted);
+			const offsets = booklet.applications.flatMap(({ pageOffset }) => (pageOffset === null ? [] : [pageOffset]));
+			const newStatus = calculateBookletStatus(
+				booklet.applications.length,
+				booklet.totalPages,
+				data.isExhausted,
+				Math.max(-1, ...offsets)
+			);
 
 			const updateData: Prisma.ConcessionBookletUpdateInput = {
 				status: newStatus,
@@ -733,55 +741,60 @@ export const recalculateBookletStatus = async (
 	if (!adminResult.isSuccess) return adminResult;
 
 	try {
-		const booklet = await prisma.concessionBooklet.findUnique({
-			where: { id: bookletId },
-			include: {
-				_count: {
-					select: {
-						applications: true
+		const result = await prisma.$transaction(async (tx) => {
+			await lockConcessionBooklets(tx, [bookletId]);
+			const booklet = await tx.concessionBooklet.findUnique({
+				where: { id: bookletId },
+				include: {
+					_count: {
+						select: {
+							applications: true
+						}
+					},
+					applications: {
+						select: {
+							pageOffset: true
+						}
 					}
+				}
+			});
+
+			if (!booklet) {
+				return failure(validationError("Booklet not found"));
+			}
+
+			const applicationCount = booklet._count?.applications || 0;
+			const isManuallyExhausted = booklet.status === "Exhausted";
+			const offsets = booklet.applications
+				.map((a) => a.pageOffset)
+				.filter((o): o is number => o !== null && o !== undefined);
+			const maxOffset = offsets.length > 0 ? Math.max(...offsets) : -1;
+
+			const newStatus = calculateBookletStatus(applicationCount, booklet.totalPages, isManuallyExhausted, maxOffset);
+
+			if (newStatus === booklet.status) {
+				return success(booklet);
+			}
+
+			const updatedBooklet = await tx.concessionBooklet.update({
+				where: { id: bookletId },
+				data: {
+					status: newStatus
 				},
-				applications: {
-					select: {
-						pageOffset: true
+				include: {
+					_count: {
+						select: {
+							applications: true
+						}
 					}
 				}
-			}
+			});
+
+			return success(updatedBooklet);
 		});
 
-		if (!booklet) {
-			return failure(validationError("Booklet not found"));
-		}
-
-		const applicationCount = booklet._count?.applications || 0;
-		const isManuallyExhausted = booklet.status === "Exhausted";
-		const offsets = booklet.applications
-			.map((a) => a.pageOffset)
-			.filter((o): o is number => o !== null && o !== undefined);
-		const maxOffset = offsets.length > 0 ? Math.max(...offsets) : -1;
-
-		const newStatus = calculateBookletStatus(applicationCount, booklet.totalPages, isManuallyExhausted, maxOffset);
-
-		if (newStatus === booklet.status) {
-			return success(booklet);
-		}
-
-		const updatedBooklet = await prisma.concessionBooklet.update({
-			where: { id: bookletId },
-			data: {
-				status: newStatus
-			},
-			include: {
-				_count: {
-					select: {
-						applications: true
-					}
-				}
-			}
-		});
-
-		revalidatePath("/dashboard/admin/booklets");
-		return success(updatedBooklet);
+		if (result.isSuccess) revalidatePath("/dashboard/admin/booklets");
+		return result;
 	} catch (error) {
 		console.error("Error recalculating booklet status:", error);
 		return failure(databaseError("Failed to recalculate booklet status"));
@@ -795,43 +808,49 @@ export const recalculateAllBookletStatuses = async (): Promise<
 	if (!adminResult.isSuccess) return adminResult;
 
 	try {
-		const booklets = await prisma.concessionBooklet.findMany({
-			include: {
-				_count: {
-					select: {
-						applications: true
-					}
-				},
-				applications: {
-					select: {
-						pageOffset: true
+		const updatedCount = await prisma.$transaction(async (tx) => {
+			const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "ConcessionBooklet" ORDER BY id FOR UPDATE`;
+			const booklets = await tx.concessionBooklet.findMany({
+				where: { id: { in: locked.map(({ id }) => id) } },
+				include: {
+					_count: {
+						select: {
+							applications: true
+						}
+					},
+					applications: {
+						select: {
+							pageOffset: true
+						}
 					}
 				}
+			});
+
+			let updatedCount = 0;
+
+			for (const booklet of booklets) {
+				const applicationCount = booklet._count?.applications || 0;
+				const isManuallyExhausted = booklet.status === "Exhausted";
+				const offsets = booklet.applications
+					.map((a) => a.pageOffset)
+					.filter((o): o is number => o !== null && o !== undefined);
+				const maxOffset = offsets.length > 0 ? Math.max(...offsets) : -1;
+
+				const newStatus = calculateBookletStatus(applicationCount, booklet.totalPages, isManuallyExhausted, maxOffset);
+
+				if (newStatus !== booklet.status) {
+					await tx.concessionBooklet.update({
+						where: { id: booklet.id },
+						data: {
+							status: newStatus
+						}
+					});
+					updatedCount++;
+				}
 			}
+
+			return updatedCount;
 		});
-
-		let updatedCount = 0;
-
-		for (const booklet of booklets) {
-			const applicationCount = booklet._count?.applications || 0;
-			const isManuallyExhausted = booklet.status === "Exhausted";
-			const offsets = booklet.applications
-				.map((a) => a.pageOffset)
-				.filter((o): o is number => o !== null && o !== undefined);
-			const maxOffset = offsets.length > 0 ? Math.max(...offsets) : -1;
-
-			const newStatus = calculateBookletStatus(applicationCount, booklet.totalPages, isManuallyExhausted, maxOffset);
-
-			if (newStatus !== booklet.status) {
-				await prisma.concessionBooklet.update({
-					where: { id: booklet.id },
-					data: {
-						status: newStatus
-					}
-				});
-				updatedCount++;
-			}
-		}
 
 		revalidatePath("/dashboard/admin/booklets");
 		return success({ updated: updatedCount });
@@ -918,6 +937,7 @@ export const reorderBookletApplications = async (
 		}
 
 		const result = await prisma.$transaction(async (tx) => {
+			await lockConcessionBooklets(tx, [bookletId]);
 			const booklet = await tx.concessionBooklet.findUnique({
 				where: { id: bookletId },
 				include: {
@@ -974,12 +994,17 @@ export const reorderBookletApplications = async (
 				});
 			}
 
-			const maxOffset = targetOffsets.size > 0 ? Math.max(...Array.from(targetOffsets)) : -1;
-			const isExhausted =
-				booklet.status === "Exhausted" ||
-				maxOffset >= booklet.totalPages - 1 ||
-				targetOffsets.size >= booklet.totalPages;
-			const newStatus = calculateBookletStatus(targetOffsets.size, booklet.totalPages, isExhausted, maxOffset);
+			const assigned = await tx.concessionApplication.findMany({
+				where: { concessionBookletId: bookletId, pageOffset: { not: null } },
+				select: { pageOffset: true }
+			});
+			const maxOffset = Math.max(-1, ...assigned.map(({ pageOffset }) => pageOffset!));
+			const newStatus = calculateBookletStatus(
+				assigned.length,
+				booklet.totalPages,
+				booklet.status === "Exhausted",
+				maxOffset
+			);
 
 			await tx.concessionBooklet.update({
 				where: { id: bookletId },
