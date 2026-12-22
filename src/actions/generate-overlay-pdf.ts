@@ -42,7 +42,6 @@ export const generateOverlayPDF = async (
 				student: {
 					include: {
 						user: true,
-						station: true,
 						class: { include: { year: true, branch: true } }
 					}
 				},
@@ -52,14 +51,10 @@ export const generateOverlayPDF = async (
 				concessionBooklet: true,
 				previousApplication: {
 					include: {
+						station: true,
 						concessionClass: true,
 						concessionPeriod: true,
-						concessionBooklet: true,
-						student: {
-							include: {
-								station: true
-							}
-						}
+						concessionBooklet: true
 					}
 				}
 			}
@@ -69,12 +64,14 @@ export const generateOverlayPDF = async (
 		if (!application.concessionBooklet)
 			return failure(validationError("Concession booklet not assigned to application"));
 
+		const issueDate = application.issuedAt ?? application.reviewedAt;
+		if (!issueDate) return failure(validationError("Verify the original issue date before printing", "issueDate"));
+
 		const config = await prisma.appConfig.findUnique({
 			where: { key: "form_layout" }
 		});
 		if (!config) return failure(databaseError("Form layout configuration not found"));
 
-		const now = new Date();
 		const student = application.student;
 		const layout = config.value as FormLayout;
 		const age = calcAgeFromDob(student.dateOfBirth);
@@ -108,7 +105,7 @@ export const generateOverlayPDF = async (
 		writeText(eff(layout.left.student_name_left), studentFullName);
 		writeText(eff(layout.left.class_left), application.concessionClass.name);
 		writeText(eff(layout.left.period_left), application.concessionPeriod.name);
-		writeMultilineText(eff(layout.left.from_station_left), student.station.name);
+		writeMultilineText(eff(layout.left.from_station_left), application.station.name);
 		writeText(eff(layout.left.to_station_left), "Kurla");
 
 		if (application.applicationType === "Renewal" && application.previousApplication?.concessionBooklet) {
@@ -118,7 +115,10 @@ export const generateOverlayPDF = async (
 
 			writeText(eff(layout.left.previous_certificate_number), certificateNumber ?? "-");
 
-			const prevDate = application.previousApplication.issuedAt || application.previousApplication.createdAt;
+			const prevDate =
+				application.previousApplication.issuedAt ??
+				application.previousApplication.reviewedAt ??
+				application.previousApplication.createdAt;
 			const prevEnd = calculatePassExpiry(
 				new Date(prevDate),
 				application.previousApplication.concessionPeriod?.duration || application.concessionPeriod.duration
@@ -131,7 +131,7 @@ export const generateOverlayPDF = async (
 			writeText(eff(layout.left.last_season_ticket_held_upto_year), "-");
 		}
 
-		writeText(eff(layout.left.date_of_issue_left), formatIstDate(application.issuedAt || now));
+		writeText(eff(layout.left.date_of_issue_left), formatIstDate(issueDate));
 
 		writeText(eff(layout.right.student_name_right), studentFullName);
 		writeText(eff(layout.right.age_years), String(age.years));
@@ -139,7 +139,7 @@ export const generateOverlayPDF = async (
 		writeText(eff(layout.right.date_of_birth), formatDateOfBirth(student.dateOfBirth, "dd/MM/yyyy"));
 		writeText(eff(layout.right.class_right), application.concessionClass.name);
 		writeText(eff(layout.right.period_right), application.concessionPeriod.name);
-		writeMultilineText(eff(layout.right.from_station_right), student.station.name);
+		writeMultilineText(eff(layout.right.from_station_right), application.station.name);
 		writeText(eff(layout.right.to_station_right), "Kurla");
 
 		if (application.applicationType === "Renewal" && application.previousApplication?.concessionBooklet) {
@@ -150,13 +150,14 @@ export const generateOverlayPDF = async (
 			writeText(eff(layout.right.current_pass_class), application.previousApplication.concessionClass?.code || "-");
 			writeText(eff(layout.right.current_pass_season_ticket_number), certificateNumber ?? "-");
 
-			writeText(
-				eff(layout.right.current_pass_from_station),
-				application.previousApplication.student?.station?.name || student.station.name
-			);
+			writeText(eff(layout.right.current_pass_from_station), application.previousApplication.station.name);
 			writeText(eff(layout.right.current_pass_to_station), "Kurla");
 
-			const prevStart = new Date(application.previousApplication.issuedAt || application.previousApplication.createdAt);
+			const prevStart = new Date(
+				application.previousApplication.issuedAt ??
+					application.previousApplication.reviewedAt ??
+					application.previousApplication.createdAt
+			);
 			const prevEnd = calculatePassExpiry(
 				prevStart,
 				application.previousApplication.concessionPeriod?.duration || application.concessionPeriod.duration
@@ -171,7 +172,7 @@ export const generateOverlayPDF = async (
 			writeText(eff(layout.right.current_pass_validity_from), "-");
 			writeText(eff(layout.right.current_pass_validity_to), "-");
 		}
-		writeText(eff(layout.right.date_of_issue_right), formatIstDate(application.issuedAt || now));
+		writeText(eff(layout.right.date_of_issue_right), formatIstDate(issueDate));
 
 		const pdfBytes = doc.output("arraybuffer");
 
