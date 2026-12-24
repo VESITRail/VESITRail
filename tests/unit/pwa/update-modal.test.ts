@@ -3,19 +3,25 @@ import { Window } from "happy-dom";
 import { act, createElement } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock(import("@/hooks/use-media-query"), () => ({ useMediaQuery: vi.fn() }));
 
 describe("UpdateModal", () => {
-	let browser: Window;
 	let root: Root;
+	let browser: Window;
+	let container: HTMLDivElement;
+
+	beforeAll(() => {
+		browser = new Window();
+	});
 
 	beforeEach(() => {
-		browser = new Window();
 		vi.mocked(useMediaQuery).mockReturnValue(true);
 		vi.stubGlobal("window", browser);
 		vi.stubGlobal("document", browser.document);
+		vi.stubGlobal("Element", browser.Element);
+		vi.stubGlobal("EventTarget", browser.EventTarget);
 		vi.stubGlobal("HTMLElement", browser.HTMLElement);
 		vi.stubGlobal("Node", browser.Node);
 		vi.stubGlobal("NodeFilter", browser.NodeFilter);
@@ -23,13 +29,18 @@ describe("UpdateModal", () => {
 		vi.stubGlobal("MutationObserver", browser.MutationObserver);
 		vi.stubGlobal("getComputedStyle", browser.getComputedStyle.bind(browser));
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-		const container = document.createElement("div");
+
+		container = document.createElement("div");
 		document.body.append(container);
 		root = createRoot(container);
 	});
 
 	afterEach(async () => {
 		await act(async () => root.unmount());
+		container.remove();
+	});
+
+	afterAll(async () => {
 		await browser.happyDOM.close();
 	});
 
